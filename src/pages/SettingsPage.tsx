@@ -26,6 +26,7 @@ import {
 import { subscribeLocations } from "@/services/locations";
 import { subscribeEventTemplates } from "@/services/eventTemplates";
 import { classifyEngineType } from "@/lib/tails";
+import { isOwnFleet } from "@/lib/fleet";
 import { useAuth } from "@/context/AuthContext";
 import type { Aircraft, EventTemplate, Location } from "@/types";
 
@@ -182,7 +183,10 @@ function AircraftSection() {
   const [editTarget, setEditTarget] = useState<Aircraft | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Aircraft | null>(null);
 
-  useEffect(() => subscribeAircraft(setAircraft), []);
+  useEffect(
+    () => subscribeAircraft((list) => setAircraft(list.filter(isOwnFleet))),
+    [],
+  );
 
   const openCreate = () => {
     setEditTarget(null);
@@ -198,7 +202,8 @@ function AircraftSection() {
     <div className="space-y-4">
       <div className="flex items-end justify-between gap-4">
         <p className="text-sm text-muted-foreground">
-          Fleet master data. Tail number + model.
+          Own-fleet master data. Tail number + model. External (customer)
+          aircraft are added and managed on Overview → External aircraft.
         </p>
         <Button onClick={openCreate}>
           <Plus className="h-4 w-4" />
@@ -440,7 +445,10 @@ function ScheduledEventsSection() {
   const [deleteTarget, setDeleteTarget] = useState<EventTemplate | null>(null);
 
   useEffect(() => subscribeEventTemplates(setTemplates), []);
-  useEffect(() => subscribeAircraft(setFleet), []);
+  useEffect(
+    () => subscribeAircraft((list) => setFleet(list.filter(isOwnFleet))),
+    [],
+  );
 
   const modelByTail = useMemo(() => {
     const map = new Map<string, string>();
@@ -598,7 +606,10 @@ function FlightloggerSyncSection() {
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => subscribeAircraft(setAircraft), []);
+  useEffect(
+    () => subscribeAircraft((list) => setAircraft(list.filter(isOwnFleet))),
+    [],
+  );
 
   const sorted = useMemo(() => {
     if (!aircraft) return null;

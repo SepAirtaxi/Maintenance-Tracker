@@ -195,6 +195,11 @@ export async function runFlightloggerSync(byUid: string): Promise<SyncResult> {
     // scope of this app's fleet and SEP doesn't need them surfaced.
     if (!aircraft) continue;
 
+    // External (customer) aircraft are never ours to sync — treated like an
+    // unknown call sign (silently dropped, not counted as "excluded"), even
+    // if Flightlogger happens to report a matching call sign.
+    if (aircraft.external === true) continue;
+
     // Per-aircraft opt-out: turboprops have TTAF managed outside Flightlogger
     // (the CAMO maintains them in another system). `syncTtafFromFlightlogger`
     // is treated as defaulting to true when undefined, so existing docs stay

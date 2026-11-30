@@ -2,13 +2,17 @@ import { useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import {
   Ban,
+  Building2,
   CalendarDays,
   ChevronRight,
   CloudOff,
   FileClock,
   Gauge,
   History,
+  Mail,
+  PackageCheck,
   Pencil,
+  Phone,
   PlaneTakeoff,
   Printer,
   ShieldAlert,
@@ -98,6 +102,10 @@ type Props = {
   onViewStatement: () => void;
   onOpenLinkedDefect?: (defect: Defect) => void;
   onOpenLinkedEvent?: (event: MaintenanceEvent) => void;
+  // External (customer) aircraft only — aircraft-level edit and release,
+  // shown on the tail stamp.
+  onEditExternal?: () => void;
+  onRelease?: () => void;
 };
 
 // Left stripe color — the aircraft's worst *attention* level (see
@@ -145,12 +153,18 @@ export default function AircraftCard({
   onViewStatement,
   onOpenLinkedDefect,
   onOpenLinkedEvent,
+  onEditExternal,
+  onRelease,
 }: Props) {
   const [confirmReturn, setConfirmReturn] = useState(false);
   const cardRef = useRef<HTMLElement | null>(null);
 
-  const airworthy = status === "airworthy";
-  const outOfProduction = status === "out-of-production";
+  // External (customer) aircraft carry no airworthiness status of ours — no
+  // grounding, no out of production — so they always read as "in service"
+  // and the stripe shows only the work's attention level.
+  const external = aircraft.external === true;
+  const airworthy = external || status === "airworthy";
+  const outOfProduction = !external && status === "out-of-production";
 
   const onPrint = () => {
     const card = cardRef.current;
@@ -231,11 +245,24 @@ export default function AircraftCard({
       {/* ─── MASTHEAD ────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-[160px_minmax(0,1fr)]">
         {/* Tail-stamp left rail — full masthead height, anchors the card */}
-        <div className="tail-stamp relative flex flex-col">
-          <div className="border-b border-background/15 px-3 pt-2 pb-1">
+        <div
+          className={cn(
+            "tail-stamp relative flex flex-col",
+            external && "tail-stamp-external",
+          )}
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-background/15 px-3 pt-2 pb-1">
             <span className="text-[8px] font-semibold uppercase tracking-spec text-background/70">
               Registration
             </span>
+            {external && (
+              <span
+                className="bg-ext-fill-foreground px-1 py-px font-sans text-[8px] font-bold uppercase leading-none tracking-spec text-ext-fg"
+                title="External aircraft — not part of the own fleet"
+              >
+                External
+              </span>
+            )}
           </div>
           <div className="flex-1 flex items-center justify-center px-3 py-2">
             <span className="font-mono text-[26px] font-bold tracking-stamp leading-none">
@@ -246,6 +273,28 @@ export default function AircraftCard({
             <div className="border-t border-background/15 px-3 py-1 text-[9px] font-semibold uppercase tracking-spec text-background/85 flex items-center gap-1.5">
               <ShieldAlert className="h-3 w-3" />
               {defects.length} defect{defects.length === 1 ? "" : "s"}
+            </div>
+          )}
+          {external && !readOnly && (onEditExternal || onRelease) && (
+            <div className="grid grid-cols-2 divide-x divide-background/15 border-t border-background/15 text-[9px] font-bold uppercase tracking-spec text-background/85">
+              <button
+                type="button"
+                onClick={onEditExternal}
+                title="Edit model and customer details"
+                className="inline-flex items-center justify-center gap-1 px-2 py-1 transition-colors hover:bg-background/15 hover:text-background"
+              >
+                <Pencil className="h-3 w-3" />
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={onRelease}
+                title="Job done — move to the Released list (history is kept)"
+                className="inline-flex items-center justify-center gap-1 px-2 py-1 transition-colors hover:bg-background/15 hover:text-background"
+              >
+                <PackageCheck className="h-3 w-3" />
+                Release
+              </button>
             </div>
           )}
         </div>
@@ -262,7 +311,9 @@ export default function AircraftCard({
             <h3 className="mr-1.5 min-w-0 truncate font-display text-lg font-medium leading-tight tracking-tight text-foreground">
               {aircraft.model}
             </h3>
-            {readOnly ? (
+            {external ? (
+              <CustomerChip aircraft={aircraft} />
+            ) : readOnly ? (
               <StatusChip status={status} />
             ) : (
               <button
@@ -343,7 +394,7 @@ export default function AircraftCard({
                 <span
                   className="flex items-baseline gap-1.5 border-l border-foreground/15 pl-3 leading-none"
                   title={
-                    aircraft.syncTtafFromFlightlogger === false
+                    aircraft.syncTtafFromFlightlogger === false || external
                       ? "All-time landings (entered manually)"
                       : "All-time landings (Flightlogger)"
                   }
@@ -358,7 +409,7 @@ export default function AircraftCard({
                   </span>
                 </span>
               )}
-              {aircraft.syncTtafFromFlightlogger === false && (
+              {aircraft.syncTtafFromFlightlogger === false && !external && (
                 <span
                   className="inline-flex items-center gap-1 self-center border border-sev-yellow-edge/60 bg-sev-yellow-bg px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-spec text-sev-yellow-fg whitespace-nowrap"
                   title="Flightlogger sync is switched off for this aircraft. TTAF and landings are only changed when entered manually. Re-enable in Settings → Flightlogger sync."
@@ -426,7 +477,7 @@ export default function AircraftCard({
       </div>
 
       {/* ─── ALERTS (conditional) ────────────────────────────────────────── */}
-      {status === "grounded" && aircraft.groundingCauseType && (
+      {!external && status === "grounded" && aircraft.groundingCauseType && (
         <GroundingBanner
           causeType={aircraft.groundingCauseType}
           reason={aircraft.groundingReason ?? null}
@@ -510,7 +561,7 @@ export default function AircraftCard({
       </div>
 
       <ReturnToServiceDialog
-        aircraft={confirmReturn && !airworthy ? aircraft : null}
+        aircraft={confirmReturn && !airworthy && !external ? aircraft : null}
         linkedDefect={linkedDefect}
         linkedEvent={linkedEvent}
         onResolveLinkedDefect={onResolveDefect}
@@ -522,6 +573,44 @@ export default function AircraftCard({
 }
 
 // ─── Sub-components ──────────────────────────────────────────────────────
+
+// External aircraft: who it belongs to, in the slot the status chip takes on
+// own-fleet cards. Phone and email are live links so the customer is one
+// click away; long values truncate rather than push the row.
+function CustomerChip({ aircraft }: { aircraft: Aircraft }) {
+  const c = aircraft.customer;
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <span
+        className="inline-flex min-w-0 shrink items-center gap-1.5 border border-ext-edge/70 bg-ext-bg px-2 py-1 text-[10px] font-bold uppercase tracking-spec text-ext-fg"
+        title={`Customer: ${c?.name ?? "not set"}`}
+      >
+        <Building2 className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">{c?.name ?? "No customer"}</span>
+      </span>
+      {c?.phone && (
+        <a
+          href={`tel:${c.phone.replace(/\s+/g, "")}`}
+          className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-foreground/80 hover:text-foreground hover:underline"
+          title={`Call ${c.name}`}
+        >
+          <Phone className="h-3 w-3 text-muted-foreground" />
+          {c.phone}
+        </a>
+      )}
+      {c?.email && (
+        <a
+          href={`mailto:${c.email}`}
+          className="inline-flex min-w-0 items-center gap-1 text-[11px] text-foreground/80 hover:text-foreground hover:underline"
+          title={`Email ${c.email}`}
+        >
+          <Mail className="h-3 w-3 shrink-0 text-muted-foreground" />
+          <span className="truncate">{c.email}</span>
+        </a>
+      )}
+    </span>
+  );
+}
 
 function StatusChip({ status }: { status: AircraftStatus }) {
   const config = {

@@ -85,8 +85,35 @@ export type Aircraft = {
   // subcollection so the fleet-wide subscription stays small. Absent/null =
   // no statement on file yet, which the card shows as a quiet marker.
   latestStatement?: LatestStatement | null;
+  // ── External (customer) aircraft ──────────────────────────────────────
+  // Aircraft we do Part-145 work on but that aren't ours — anything from a
+  // quick oil change to a long-running job. Absent/false = own fleet, so every
+  // aircraft that predates the field is own fleet with no migration. External
+  // aircraft share every card/event/defect/booking/note mechanism with the own
+  // fleet, but are kept apart everywhere a list of aircraft appears (Overview
+  // tab, Calendar section, grouped pickers) and are left out of the
+  // own-fleet-only machinery: Flightlogger sync, Missing, booking reminders,
+  // deferral sweeps, Next Due, Settings. No grounding / out-of-production on
+  // external cards — airworthiness is the customer's CAMO's business.
+  external?: boolean;
+  customer?: AircraftCustomer | null;
+  // Released = the job is done and the aircraft has left the active External
+  // tab. Nothing is deleted: history stays, and "Reactivate" brings it back
+  // (with any items left open, e.g. a defect the customer declined) when the
+  // customer returns. Only meaningful on external aircraft.
+  released?: boolean;
+  releasedAt?: Timestamp | null;
+  releasedBy?: string | null;
   createdAt: Timestamp;
   updatedAt: Timestamp;
+};
+
+// Who owns / operates an external aircraft. Deliberately lean: one name
+// (company or person) plus how to reach them.
+export type AircraftCustomer = {
+  name: string;
+  phone: string | null;
+  email: string | null;
 };
 
 // Which of the two statement forms the document was generated from. Both are

@@ -66,3 +66,13 @@ TTAF for piston aircraft is auto-pulled from the Flightlogger GraphQL API; the o
 - Token lives in Vercel env var `FLIGHTLOGGER_TOKEN`. Never put it in `.env*` files committed to the repo, never `VITE_` prefix (would bundle it).
 - `flightlogger.md` at repo root is gitignored locally but the original token leaked into git history at commit `24b942d` before the gitignore — that token has been rotated.
 - Firestore rules: `meta/{docId}` is readable by any signed-in user, writable by members only (required by the global indicator subscription).
+
+## External (customer) aircraft (built 2026-11-30)
+
+Part-145 customer aircraft tracked alongside the own fleet. Same `aircraft` collection, flagged `external: true` (absent = own fleet, no migration) + `customer { name, phone, email }`. Lifecycle is **release, not delete**: `released: true` moves it to the folded Released list on the External tab with history intact; Reactivate brings it back. Helpers in `src/lib/fleet.ts` (`isExternal`, `isOwnFleet`, `isReleased`, `groupFleetForPicker`) — use them, don't re-derive.
+
+- **Overview** has two tabs (`?view=external`): Own fleet / External aircraft. The old Sort bar is gone (cards are alphabetical). All external CRUD lives on the External tab (add button, Edit/Release on the card's tail stamp, Reactivate/Delete in the Released list) — never in Settings.
+- **Global segregation:** external = violet `ext-*` tokens (`--ext-fill/-bg/-edge/-fg`), `.tail-stamp-external`, `<ExtMark />`. Pickers group own fleet first, then external (released left out). Calendar shows external rows in their own section; released ones only while a booking is in view.
+- **Own-fleet only:** Flightlogger sync (external skipped silently, not counted as excluded), Missing, booking reminders, CAMO deferral-overdue sweep, Next Due, Settings tabs.
+- **Included for active external:** closeout nudge, WOQ→WO reminder, due colouring, Statement dropdown, Calendar.
+- **No grounding / out of production on external cards** — the status chip is replaced by the customer chip (user decision; may be revisited).

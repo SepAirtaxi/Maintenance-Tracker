@@ -44,6 +44,13 @@ export default function DeleteAircraftDialog({ aircraft, onClose }: Props) {
           <DialogDescription>
             This removes the aircraft from master data. Any events or defects
             linked to it will become orphaned. The transaction log is kept.
+            {aircraft?.external && (
+              <>
+                {" "}
+                Only meant for an aircraft added by mistake — a finished job
+                belongs in the Released list, where its history stays usable.
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
         {error && (

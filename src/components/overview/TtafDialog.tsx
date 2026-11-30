@@ -121,7 +121,9 @@ export default function TtafDialog({ aircraft, onClose }: Props) {
               {aircraft.tailNumber}
             </DialogTitle>
             <DialogDescription>
-              {manualLandings
+              {aircraft.external
+                ? "External (customer) aircraft — TTAF and landings are entered here by hand, only when the job needs them."
+                : manualLandings
                 ? "This aircraft is excluded from the Flightlogger sync, so TTAF and landings are kept here by hand."
                 : "Manual override. Replaces the value synced from Flightlogger. Can be used to reduce TTAF if a synced value was wrong."}
             </DialogDescription>

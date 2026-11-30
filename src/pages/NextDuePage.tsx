@@ -19,6 +19,7 @@ import EventFormDialog, {
   type EventPrefill,
 } from "@/components/overview/EventFormDialog";
 import { subscribeAircraft } from "@/services/aircraft";
+import { isOwnFleet } from "@/lib/fleet";
 import { subscribeEvents } from "@/services/events";
 import { normaliseTailNumber } from "@/lib/tails";
 import { cn } from "@/lib/utils";
@@ -279,7 +280,12 @@ export default function NextDuePage() {
   const [prefill, setPrefill] = useState<EventPrefill | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  useEffect(() => subscribeAircraft(setFleet), []);
+  // Own fleet only — Next Due plans our own maintenance programme. A report
+  // for an external (customer) tail reads as "not in the fleet".
+  useEffect(
+    () => subscribeAircraft((list) => setFleet(list.filter(isOwnFleet))),
+    [],
+  );
   useEffect(() => subscribeEvents(setEvents), []);
 
   const onReportFile = async (file: File) => {
@@ -404,7 +410,7 @@ export default function NextDuePage() {
             days left counted from today
             {reportTail &&
               !tailInFleet &&
-              ` · ${reportTail} is not in the fleet, so events can't be created from this report`}
+              ` · ${reportTail} is not in the own fleet, so events can't be created from this report`}
           </p>
           <div className="grid items-start gap-3 lg:grid-cols-3">
             {COLUMNS.map((c) => (

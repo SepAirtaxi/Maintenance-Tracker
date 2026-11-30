@@ -68,6 +68,13 @@ export default {
           edge: "hsl(var(--note-edge))",
           fg: "hsl(var(--note-fg))",
         },
+        ext: {
+          fill: "hsl(var(--ext-fill))",
+          "fill-foreground": "hsl(var(--ext-fill-foreground))",
+          bg: "hsl(var(--ext-bg))",
+          edge: "hsl(var(--ext-edge))",
+          fg: "hsl(var(--ext-fg))",
+        },
         axis: {
           "hours-fg": "hsl(var(--axis-hours-fg))",
           "hours-bg": "hsl(var(--axis-hours-bg))",

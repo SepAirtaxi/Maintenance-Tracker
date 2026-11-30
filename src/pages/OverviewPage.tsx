@@ -2,14 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import {
   AlertTriangle,
-  ArrowDown,
-  ArrowUp,
   Ban,
+  Building2,
   CalendarClock,
+  ChevronDown,
+  ChevronRight,
+  History,
+  Plane,
   PlaneTakeoff,
+  Plus,
   RefreshCw,
+  RotateCcw,
   ShieldOff,
+  Trash2,
 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { Timestamp } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -39,8 +46,15 @@ import HistoryDialog from "@/components/overview/HistoryDialog";
 import StatementViewerDialog, {
   type StatementTarget,
 } from "@/components/overview/StatementViewerDialog";
+import ExternalAircraftFormDialog from "@/components/aircraft/ExternalAircraftFormDialog";
+import ReleaseAircraftDialog, {
+  type ReleaseTarget,
+} from "@/components/aircraft/ReleaseAircraftDialog";
+import DeleteAircraftDialog from "@/components/aircraft/DeleteAircraftDialog";
+import { formatDate } from "@/lib/format";
+import { isExternal, isOwnFleet, isReleased } from "@/lib/fleet";
 import { useAuth } from "@/context/AuthContext";
-import { subscribeAircraft } from "@/services/aircraft";
+import { reactivateAircraft, subscribeAircraft } from "@/services/aircraft";
 import {
   clearEventBookingWindow,
   setEventBookingWindow,
@@ -272,23 +286,10 @@ function sortEvents(
   return result;
 }
 
-type SortKey = "severity" | "tail" | "model" | "ttaf" | "due";
-type SortDir = "asc" | "desc";
-
-const SORT_OPTIONS: { key: SortKey; label: string; defaultDir: SortDir }[] = [
-  { key: "tail", label: "Tail", defaultDir: "asc" },
-  { key: "due", label: "Next due", defaultDir: "asc" },
-  { key: "severity", label: "Severity", defaultDir: "desc" },
-  { key: "ttaf", label: "TTAF", defaultDir: "desc" },
-  { key: "model", label: "Model", defaultDir: "asc" },
-];
-
-const FLEET_SEVERITY_RANK: Record<Severity, number> = {
-  unknown: 0,
-  green: 1,
-  yellow: 2,
-  red: 3,
-};
+// The two Overview tabs. Own fleet = our aircraft (the original overview);
+// External = customer aircraft we do Part-145 work on. Kept in the URL
+// (`?view=external`) so a refresh or a shared link lands on the same tab.
+type FleetTab = "own" | "external";
 
 const PILL_TINT: Record<Severity, string> = {
   red: "border-sev-red-edge/60 bg-sev-red-bg/70 text-sev-red-fg hover:bg-sev-red-bg",
@@ -351,20 +352,11 @@ type AircraftSummary = {
   defects: Defect[];
   bookings: BookingWithLinks[];
   worst: Severity; // attention level — staged items count as green
-  earliestDueMillis: number | null;
   status: AircraftStatus;
 };
 
-function compareNullable(
-  a: number | null,
-  b: number | null,
-  dir: 1 | -1,
-): number {
-  if (a == null && b == null) return 0;
-  if (a == null) return 1; // nulls always last
-  if (b == null) return -1;
-  return (a - b) * dir;
-}
+const byTail = (a: AircraftSummary, b: AircraftSummary) =>
+  a.aircraft.tailNumber.localeCompare(b.aircraft.tailNumber);
 
 export default function OverviewPage() {
   const { isViewer, user } = useAuth();
@@ -377,8 +369,21 @@ export default function OverviewPage() {
   const [allTemplates, setAllTemplates] = useState<EventTemplate[]>([]);
   const [allNotes, setAllNotes] = useState<Note[]>([]);
 
-  const [sortKey, setSortKey] = useState<SortKey>("tail");
-  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab: FleetTab =
+    searchParams.get("view") === "external" ? "external" : "own";
+  const setTab = (next: FleetTab) => {
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        if (next === "external") p.set("view", "external");
+        else p.delete("view");
+        return p;
+      },
+      { replace: true },
+    );
+    window.scrollTo({ top: 0 });
+  };
 
   // Tracks which aircraft card is currently in the viewport "reading zone"
   // (just below the sticky header + jump bar) so the matching pill can light
@@ -437,6 +442,16 @@ export default function OverviewPage() {
   const [upcomingOpen, setUpcomingOpen] = useState(false);
   const [missingOpen, setMissingOpen] = useState(false);
   const [closeoutOpen, setCloseoutOpen] = useState(false);
+  const [externalFormOpen, setExternalFormOpen] = useState(false);
+  const [externalFormTarget, setExternalFormTarget] = useState<Aircraft | null>(
+    null,
+  );
+  const [releaseTarget, setReleaseTarget] = useState<ReleaseTarget | null>(
+    null,
+  );
+  const [deleteAircraftTarget, setDeleteAircraftTarget] =
+    useState<Aircraft | null>(null);
+  const [releasedOpen, setReleasedOpen] = useState(false);
 
   useEffect(() => subscribeAircraft(setAircraft), []);
   useEffect(() => subscribeEvents(setAllEvents), []);
@@ -480,6 +495,21 @@ export default function OverviewPage() {
     for (const [tail, arr] of byTail) byTail.set(tail, sortOpenNotes(arr));
     return byTail;
   }, [allNotes]);
+  // Own fleet vs external. External tails are left out of the own-fleet
+  // machinery (Missing, booking reminders, CAMO deferral sweep); released
+  // external tails are out of sight entirely (no closeout / WO nudges) until
+  // reactivated.
+  const { externalTails, releasedTails } = useMemo(() => {
+    const ext = new Set<string>();
+    const rel = new Set<string>();
+    for (const a of aircraft ?? []) {
+      if (!isExternal(a)) continue;
+      ext.add(a.tailNumber);
+      if (isReleased(a)) rel.add(a.tailNumber);
+    }
+    return { externalTails: ext, releasedTails: rel };
+  }, [aircraft]);
+
   useEffect(() => {
     if (isViewer) return;
     return subscribeBookingReminders(setBookingReminders);
@@ -532,8 +562,12 @@ export default function OverviewPage() {
   useEffect(() => {
     if (isViewer || !user) return;
     if (deferralScanProcessing.current) return;
+    // External aircraft's deferrals are their own CAMO's business, not ours.
     const overdue = allDefects.filter(
-      (d) => !d.resolvedAt && getDeferralStatus(d) === "overdue",
+      (d) =>
+        !d.resolvedAt &&
+        !externalTails.has(d.tailNumber) &&
+        getDeferralStatus(d) === "overdue",
     );
     if (overdue.length === 0) return;
     let cancelled = false;
@@ -561,7 +595,7 @@ export default function OverviewPage() {
     return () => {
       cancelled = true;
     };
-  }, [isViewer, user, allDefects]);
+  }, [isViewer, user, allDefects, externalTails]);
 
   const usersByUid = useMemo(() => {
     const m = new Map<string, UserProfile>();
@@ -657,10 +691,12 @@ export default function OverviewPage() {
     [allBookings],
   );
 
+  // Own-fleet only: drives Missing and the booking reminders, which plan our
+  // own maintenance programme — never a customer's.
   const airworthyTails = useMemo(() => {
     const set = new Set<string>();
     for (const a of aircraft ?? []) {
-      if (a.airworthy !== false) set.add(a.tailNumber);
+      if (isOwnFleet(a) && a.airworthy !== false) set.add(a.tailNumber);
     }
     return set;
   }, [aircraft]);
@@ -737,8 +773,20 @@ export default function OverviewPage() {
   // booking already ended. Reuses bookedIds so an event still on a live slot
   // (or re-booked) never appears here. Grouped by tail for the card banners.
   const closeoutCandidates: CloseoutCandidate[] = useMemo(
-    () => getCloseoutCandidates(allEvents, allBookings, bookedIds.eventIds),
-    [allEvents, allBookings, bookedIds.eventIds],
+    () =>
+      getCloseoutCandidates(allEvents, allBookings, bookedIds.eventIds).filter(
+        (c) => !releasedTails.has(c.event.tailNumber),
+      ),
+    [allEvents, allBookings, bookedIds.eventIds, releasedTails],
+  );
+
+  // The header Closeout button lists the current tab's aircraft only.
+  const tabCloseouts = useMemo(
+    () =>
+      closeoutCandidates.filter(
+        (c) => externalTails.has(c.event.tailNumber) === (tab === "external"),
+      ),
+    [closeoutCandidates, externalTails, tab],
   );
 
   const closeoutByTail: Map<string, CloseoutCandidate[]> = useMemo(() => {
@@ -755,8 +803,11 @@ export default function OverviewPage() {
   // is ≤3 working days away (or already started). Grouped by tail for the
   // card strips; the header banner below is raised once per tail.
   const woCandidates: WoReminderCandidate[] = useMemo(
-    () => getWoReminderCandidates(allEvents, allDefects, allBookings),
-    [allEvents, allDefects, allBookings],
+    () =>
+      getWoReminderCandidates(allEvents, allDefects, allBookings).filter(
+        (c) => !releasedTails.has(c.tailNumber),
+      ),
+    [allEvents, allDefects, allBookings, releasedTails],
   );
 
   const woByTail: Map<string, WoReminderCandidate[]> = useMemo(() => {
@@ -836,7 +887,8 @@ export default function OverviewPage() {
     const matchedTails = new Set<string>(needsBookingByTail.keys());
     const airworthyTails = new Set<string>();
     for (const a of aircraft) {
-      if (a.airworthy !== false) airworthyTails.add(a.tailNumber);
+      if (isOwnFleet(a) && a.airworthy !== false)
+        airworthyTails.add(a.tailNumber);
     }
 
     const toRaise: { tail: string; matches: NeedsBookingMatch[] }[] = [];
@@ -905,7 +957,6 @@ export default function OverviewPage() {
     return aircraft.map((a) => {
       const events = eventsByTail.get(a.tailNumber) ?? [];
       let worst: Severity = "unknown";
-      let earliestDueMillis: number | null = null;
       for (const e of events) {
         const s = getEventAttention(
           e,
@@ -914,13 +965,6 @@ export default function OverviewPage() {
           bookingPhases.eventHangarEntry.get(e.id),
         );
         worst = worstSeverity(worst, s);
-        const due = e.expiryDate?.toMillis() ?? null;
-        if (
-          due != null &&
-          (earliestDueMillis == null || due < earliestDueMillis)
-        ) {
-          earliestDueMillis = due;
-        }
       }
       const tailBookings = upcomingBookingsForTail(allBookings, a.tailNumber);
       const bookings: BookingWithLinks[] = tailBookings.map((b) => ({
@@ -938,8 +982,8 @@ export default function OverviewPage() {
         defects: defectsByTail.get(a.tailNumber) ?? [],
         bookings,
         worst,
-        earliestDueMillis,
-        status: getAircraftStatus(a),
+        // External aircraft carry no airworthiness status of ours.
+        status: isExternal(a) ? "airworthy" : getAircraftStatus(a),
       };
     });
   }, [
@@ -952,72 +996,55 @@ export default function OverviewPage() {
     bookingPhases,
   ]);
 
-  const sortFn = useMemo(() => {
-    const dir: 1 | -1 = sortDir === "asc" ? 1 : -1;
-    const tieBreaker = (a: AircraftSummary, b: AircraftSummary) =>
-      a.aircraft.tailNumber.localeCompare(b.aircraft.tailNumber);
-    return (a: AircraftSummary, b: AircraftSummary) => {
-      let cmp = 0;
-      switch (sortKey) {
-        case "severity":
-          cmp =
-            (FLEET_SEVERITY_RANK[a.worst] - FLEET_SEVERITY_RANK[b.worst]) * dir;
-          break;
-        case "tail":
-          cmp =
-            a.aircraft.tailNumber.localeCompare(b.aircraft.tailNumber) * dir;
-          break;
-        case "model":
-          cmp = a.aircraft.model.localeCompare(b.aircraft.model) * dir;
-          break;
-        case "ttaf":
-          cmp = compareNullable(
-            a.aircraft.totalTimeMinutes,
-            b.aircraft.totalTimeMinutes,
-            dir,
-          );
-          break;
-        case "due":
-          cmp = compareNullable(a.earliestDueMillis, b.earliestDueMillis, dir);
-          break;
-      }
-      return cmp !== 0 ? cmp : tieBreaker(a, b);
-    };
-  }, [sortKey, sortDir]);
-
+  // Own fleet: the three status groups, alphabetical within each.
   const { airworthyList, groundedList, outOfProductionList } = useMemo(() => {
     const aw: AircraftSummary[] = [];
     const gr: AircraftSummary[] = [];
     const oop: AircraftSummary[] = [];
     for (const s of summaries) {
+      if (!isOwnFleet(s.aircraft)) continue;
       const bucket =
         s.status === "airworthy" ? aw : s.status === "grounded" ? gr : oop;
       bucket.push(s);
     }
-    aw.sort(sortFn);
-    gr.sort(sortFn);
-    oop.sort(sortFn);
     return {
-      airworthyList: aw,
-      groundedList: gr,
-      outOfProductionList: oop,
-    };
-  }, [summaries, sortFn]);
-
-  // Pills are sorted alphabetically and stay in fixed positions regardless of
-  // the card sort order — that keeps muscle memory intact when jumping.
-  const { airworthyPills, groundedPills, outOfProductionPills } = useMemo(() => {
-    const sorted = [...summaries].sort((a, b) =>
-      a.aircraft.tailNumber.localeCompare(b.aircraft.tailNumber),
-    );
-    return {
-      airworthyPills: sorted.filter((s) => s.status === "airworthy"),
-      groundedPills: sorted.filter((s) => s.status === "grounded"),
-      outOfProductionPills: sorted.filter(
-        (s) => s.status === "out-of-production",
-      ),
+      airworthyList: aw.sort(byTail),
+      groundedList: gr.sort(byTail),
+      outOfProductionList: oop.sort(byTail),
     };
   }, [summaries]);
+
+  // External: active customer aircraft get cards; released ones sit in the
+  // folded list at the bottom of the tab.
+  const { externalList, releasedList } = useMemo(() => {
+    const active: AircraftSummary[] = [];
+    const released: AircraftSummary[] = [];
+    for (const s of summaries) {
+      if (!isExternal(s.aircraft)) continue;
+      (isReleased(s.aircraft) ? released : active).push(s);
+    }
+    released.sort(
+      (a, b) =>
+        (b.aircraft.releasedAt?.toMillis() ?? 0) -
+        (a.aircraft.releasedAt?.toMillis() ?? 0),
+    );
+    return { externalList: active.sort(byTail), releasedList: released };
+  }, [summaries]);
+
+  // Jump bar groups for the current tab. The card lists are already
+  // alphabetical, so the pills simply follow them.
+  const pillGroups = useMemo(
+    () =>
+      tab === "own"
+        ? [
+            { kind: "airworthy" as const, items: airworthyList },
+            { kind: "grounded" as const, items: groundedList },
+            { kind: "out-of-production" as const, items: outOfProductionList },
+          ]
+        : [{ kind: "airworthy" as const, items: externalList }],
+    [tab, airworthyList, groundedList, outOfProductionList, externalList],
+  );
+  const tabCardCount = pillGroups.reduce((n, g) => n + g.items.length, 0);
 
   const jumpToTail = (tail: string) => {
     const el = cardRefs.current.get(tail);
@@ -1031,7 +1058,7 @@ export default function OverviewPage() {
   // intersect at once, the topmost one wins so the active pill tracks the
   // card you're currently reading.
   useEffect(() => {
-    if (summaries.length === 0) return;
+    if (tabCardCount === 0) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -1060,17 +1087,7 @@ export default function OverviewPage() {
       observer.disconnect();
       visibleTails.current.clear();
     };
-  }, [summaries.length, airworthyList, groundedList, outOfProductionList]);
-
-  const onSortClick = (key: SortKey) => {
-    if (key === sortKey) {
-      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    } else {
-      setSortKey(key);
-      const opt = SORT_OPTIONS.find((o) => o.key === key);
-      setSortDir(opt?.defaultDir ?? "asc");
-    }
-  };
+  }, [tabCardCount, pillGroups]);
 
   const openAddDefect = (tailNumber: string) => {
     setDefectFormTail(tailNumber);
@@ -1185,9 +1202,42 @@ export default function OverviewPage() {
       // them has its own dedicated row action.
       onOpenLinkedDefect={(defect) => setDefectResolveTarget(defect)}
       onOpenLinkedEvent={(event) => openEditEvent(event)}
+      onEditExternal={() => {
+        setExternalFormTarget(s.aircraft);
+        setExternalFormOpen(true);
+      }}
+      onRelease={() =>
+        setReleaseTarget({
+          aircraft: s.aircraft,
+          openEvents: s.events.length,
+          openDefects: s.defects.length,
+          liveBookings: s.bookings.length,
+        })
+      }
     />
     </div>
   );
+
+  const openAddExternal = () => {
+    setExternalFormTarget(null);
+    setExternalFormOpen(true);
+  };
+
+  // Upcoming events follow the tab: own-fleet planning or customer work.
+  const tabAircraft = useMemo(
+    () =>
+      (aircraft ?? []).filter((a) =>
+        tab === "external" ? isExternal(a) && !isReleased(a) : isOwnFleet(a),
+      ),
+    [aircraft, tab],
+  );
+  const tabOpenEvents = useMemo(() => {
+    const tails = new Set(tabAircraft.map((a) => a.tailNumber));
+    return allEvents.filter((e) => !e.resolvedAt && tails.has(e.tailNumber));
+  }, [allEvents, tabAircraft]);
+
+  const ownCount =
+    airworthyList.length + groundedList.length + outOfProductionList.length;
 
   return (
     <div className="space-y-3">
@@ -1202,31 +1252,50 @@ export default function OverviewPage() {
           <h1 className="font-display text-2xl font-medium tracking-tight leading-none">
             Maintenance Overview
           </h1>
-          <p className="text-xs text-muted-foreground">
-            Fleet status, grouped by tail number ·{" "}
-            <span className="font-semibold text-foreground">
-              {airworthyList.length}
-            </span>{" "}
-            airworthy
-            {groundedList.length > 0 && (
-              <>
-                {" · "}
-                <span className="font-semibold text-sev-red-fg">
-                  {groundedList.length}
-                </span>{" "}
-                grounded
-              </>
-            )}
-            {outOfProductionList.length > 0 && (
-              <>
-                {" · "}
-                <span className="font-semibold text-foreground">
-                  {outOfProductionList.length}
-                </span>{" "}
-                out of production
-              </>
-            )}
-          </p>
+          {tab === "own" ? (
+            <p className="text-xs text-muted-foreground">
+              Own fleet, grouped by tail number ·{" "}
+              <span className="font-semibold text-foreground">
+                {airworthyList.length}
+              </span>{" "}
+              airworthy
+              {groundedList.length > 0 && (
+                <>
+                  {" · "}
+                  <span className="font-semibold text-sev-red-fg">
+                    {groundedList.length}
+                  </span>{" "}
+                  grounded
+                </>
+              )}
+              {outOfProductionList.length > 0 && (
+                <>
+                  {" · "}
+                  <span className="font-semibold text-foreground">
+                    {outOfProductionList.length}
+                  </span>{" "}
+                  out of production
+                </>
+              )}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Customer aircraft in for Part-145 work ·{" "}
+              <span className="font-semibold text-ext-fg">
+                {externalList.length}
+              </span>{" "}
+              active
+              {releasedList.length > 0 && (
+                <>
+                  {" · "}
+                  <span className="font-semibold text-foreground">
+                    {releasedList.length}
+                  </span>{" "}
+                  released
+                </>
+              )}
+            </p>
+          )}
           <SyncIndicator
             meta={syncMeta}
             loaded={syncMetaLoaded}
@@ -1242,20 +1311,22 @@ export default function OverviewPage() {
             <CalendarClock className="h-3.5 w-3.5" />
             Upcoming events
           </Button>
-          <Button
-            onClick={() => setMissingOpen(true)}
-            size="sm"
-            variant="outline"
-          >
-            <AlertTriangle className="h-3.5 w-3.5" />
-            Missing
-            {missingTotal > 0 && (
-              <span className="ml-1 inline-flex items-center justify-center bg-accent text-accent-foreground px-1.5 min-w-[1.25rem] h-5 text-[10px] font-bold tabular-nums">
-                {missingTotal}
-              </span>
-            )}
-          </Button>
-          {closeoutCandidates.length > 0 && (
+          {tab === "own" && (
+            <Button
+              onClick={() => setMissingOpen(true)}
+              size="sm"
+              variant="outline"
+            >
+              <AlertTriangle className="h-3.5 w-3.5" />
+              Missing
+              {missingTotal > 0 && (
+                <span className="ml-1 inline-flex items-center justify-center bg-accent text-accent-foreground px-1.5 min-w-[1.25rem] h-5 text-[10px] font-bold tabular-nums">
+                  {missingTotal}
+                </span>
+              )}
+            </Button>
+          )}
+          {tabCloseouts.length > 0 && (
             <Button
               onClick={() => setCloseoutOpen(true)}
               size="sm"
@@ -1265,11 +1336,11 @@ export default function OverviewPage() {
               <PlaneTakeoff className="h-3.5 w-3.5" />
               Closeout
               <span className="ml-1 inline-flex items-center justify-center bg-accent text-accent-foreground px-1.5 min-w-[1.25rem] h-5 text-[10px] font-bold tabular-nums">
-                {closeoutCandidates.length}
+                {tabCloseouts.length}
               </span>
             </Button>
           )}
-          {!isViewer && (
+          {!isViewer && tab === "own" && (
             <Button
               onClick={() => void handleSync()}
               size="sm"
@@ -1282,90 +1353,71 @@ export default function OverviewPage() {
               {syncing ? "Syncing…" : "Sync TTAF from Flightlogger"}
             </Button>
           )}
+          {!isViewer && tab === "external" && (
+            <Button
+              onClick={openAddExternal}
+              size="sm"
+              className="bg-ext-fill text-ext-fill-foreground hover:bg-ext-fill/90"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add external aircraft
+            </Button>
+          )}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-stretch border border-foreground/20 bg-card divide-x divide-foreground/10">
-        <span className="inline-flex items-center px-3 text-[10px] font-bold uppercase tracking-spec text-muted-foreground bg-foreground/[0.04]">
-          Sort
-        </span>
-        {SORT_OPTIONS.map((opt) => {
-          const active = opt.key === sortKey;
-          return (
-            <button
-              key={opt.key}
-              type="button"
-              onClick={() => onSortClick(opt.key)}
-              className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-spec transition-colors",
-                active
-                  ? "bg-foreground text-background"
-                  : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
-              )}
-            >
-              {opt.label}
-              {active &&
-                (sortDir === "asc" ? (
-                  <ArrowUp className="h-3 w-3" />
-                ) : (
-                  <ArrowDown className="h-3 w-3" />
-                ))}
-            </button>
-          );
-        })}
+      {/* Fleet tabs — own fleet vs external (customer) aircraft */}
+      <div
+        role="tablist"
+        aria-label="Aircraft group"
+        className="flex items-stretch border-b-2 border-foreground/80"
+      >
+        <FleetTabButton
+          active={tab === "own"}
+          onClick={() => setTab("own")}
+          icon={<Plane className="h-3.5 w-3.5" />}
+          label="Own fleet"
+          count={ownCount}
+        />
+        <FleetTabButton
+          active={tab === "external"}
+          onClick={() => setTab("external")}
+          icon={<Building2 className="h-3.5 w-3.5" />}
+          label="External aircraft"
+          count={externalList.length}
+          external
+        />
       </div>
 
-      {summaries.length > 0 && (
+      {tabCardCount > 0 && (
         <div className="sticky top-[var(--header-h,90px)] z-30 flex items-stretch border border-foreground/20 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
           <span className="inline-flex shrink-0 items-center px-3 text-[10px] font-bold uppercase tracking-spec text-muted-foreground bg-foreground/[0.04] border-r border-foreground/10">
             Jump
           </span>
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-2 py-1.5 [scrollbar-width:thin]">
-            {airworthyPills.map((s) => (
-              <TailPill
-                key={s.aircraft.tailNumber}
-                tail={s.aircraft.tailNumber}
-                severity={s.worst}
-                active={s.aircraft.tailNumber === activeTail}
-                onClick={() => jumpToTail(s.aircraft.tailNumber)}
-              />
-            ))}
-            {groundedPills.length > 0 && (
-              <>
-                <span
-                  className="mx-1 h-5 w-px shrink-0 bg-foreground/20"
-                  aria-hidden="true"
-                />
-                {groundedPills.map((s) => (
-                  <TailPill
-                    key={s.aircraft.tailNumber}
-                    tail={s.aircraft.tailNumber}
-                    severity={s.worst}
-                    grounded
-                    active={s.aircraft.tailNumber === activeTail}
-                    onClick={() => jumpToTail(s.aircraft.tailNumber)}
-                  />
-                ))}
-              </>
-            )}
-            {outOfProductionPills.length > 0 && (
-              <>
-                <span
-                  className="mx-1 h-5 w-px shrink-0 bg-foreground/20"
-                  aria-hidden="true"
-                />
-                {outOfProductionPills.map((s) => (
-                  <TailPill
-                    key={s.aircraft.tailNumber}
-                    tail={s.aircraft.tailNumber}
-                    severity={s.worst}
-                    outOfProduction
-                    active={s.aircraft.tailNumber === activeTail}
-                    onClick={() => jumpToTail(s.aircraft.tailNumber)}
-                  />
-                ))}
-              </>
-            )}
+            {pillGroups
+              .filter((g) => g.items.length > 0)
+              .map((g, gi) => (
+                <span key={g.kind} className="contents">
+                  {gi > 0 && (
+                    <span
+                      className="mx-1 h-5 w-px shrink-0 bg-foreground/20"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {g.items.map((s) => (
+                    <TailPill
+                      key={s.aircraft.tailNumber}
+                      tail={s.aircraft.tailNumber}
+                      severity={s.worst}
+                      grounded={g.kind === "grounded"}
+                      outOfProduction={g.kind === "out-of-production"}
+                      active={s.aircraft.tailNumber === activeTail}
+                      onClick={() => jumpToTail(s.aircraft.tailNumber)}
+                    />
+                  ))}
+                </span>
+              ))}
           </div>
         </div>
       )}
@@ -1373,15 +1425,16 @@ export default function OverviewPage() {
       {aircraft === null && (
         <p className="text-sm text-muted-foreground italic">Loading fleet…</p>
       )}
-      {aircraft !== null && aircraft.length === 0 && (
+
+      {aircraft !== null && tab === "own" && ownCount === 0 && (
         <div className="border border-dashed border-foreground/25 bg-card p-8 text-center">
           <p className="text-sm text-muted-foreground">
-            No aircraft yet. Head over to the <b>Aircraft</b> tab and click{" "}
-            <b>Seed fleet</b> to get started.
+            No aircraft yet. Head over to <b>Settings → Aircraft</b> to add the
+            fleet.
           </p>
         </div>
       )}
-      {aircraft && aircraft.length > 0 && (
+      {aircraft !== null && tab === "own" && ownCount > 0 && (
         <>
           <div className="space-y-4">{airworthyList.map(renderCard)}</div>
 
@@ -1409,6 +1462,48 @@ export default function OverviewPage() {
               </div>
               {outOfProductionList.map(renderCard)}
             </div>
+          )}
+        </>
+      )}
+
+      {aircraft !== null && tab === "external" && (
+        <>
+          {externalList.length === 0 ? (
+            <div className="border border-dashed border-ext-edge/60 bg-card p-8 text-center space-y-3">
+              <p className="text-sm text-muted-foreground">
+                No customer aircraft in work right now.
+                {releasedList.length > 0 &&
+                  " Returning customers can be reactivated from the Released list below."}
+              </p>
+              {!isViewer && (
+                <Button
+                  size="sm"
+                  onClick={openAddExternal}
+                  className="bg-ext-fill text-ext-fill-foreground hover:bg-ext-fill/90"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add external aircraft
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-4">{externalList.map(renderCard)}</div>
+          )}
+
+          {releasedList.length > 0 && (
+            <ReleasedSection
+              open={releasedOpen}
+              onToggle={() => setReleasedOpen((o) => !o)}
+              items={releasedList}
+              readOnly={isViewer}
+              onHistory={(tail) => setHistoryTail(tail)}
+              onReactivate={(tail) => {
+                reactivateAircraft(tail).catch((err) =>
+                  console.error(`reactivate ${tail} failed`, err),
+                );
+              }}
+              onDelete={setDeleteAircraftTarget}
+            />
           )}
         </>
       )}
@@ -1524,8 +1619,8 @@ export default function OverviewPage() {
       <UpcomingEventsDialog
         open={upcomingOpen}
         onOpenChange={setUpcomingOpen}
-        aircraft={aircraft ?? []}
-        events={allEvents.filter((e) => !e.resolvedAt)}
+        aircraft={tabAircraft}
+        events={tabOpenEvents}
       />
       <MissingDialog
         open={missingOpen}
@@ -1540,11 +1635,212 @@ export default function OverviewPage() {
       <CloseoutDialog
         open={closeoutOpen}
         onOpenChange={setCloseoutOpen}
-        candidates={closeoutCandidates}
+        candidates={tabCloseouts}
         readOnly={isViewer}
         onResolve={setResolveEventTarget}
         onJump={jumpToTail}
       />
+      <ExternalAircraftFormDialog
+        open={externalFormOpen}
+        onOpenChange={setExternalFormOpen}
+        aircraft={externalFormTarget}
+      />
+      <ReleaseAircraftDialog
+        target={releaseTarget}
+        onClose={() => setReleaseTarget(null)}
+      />
+      <DeleteAircraftDialog
+        aircraft={deleteAircraftTarget}
+        onClose={() => setDeleteAircraftTarget(null)}
+      />
     </div>
   );
 }
+
+// One of the two Overview tabs. A heavy rule under the row with the active
+// tab sitting on it, so the tab reads as the "folder" the cards below are in.
+// The External tab carries the violet identity colour when active.
+function FleetTabButton({
+  active,
+  onClick,
+  icon,
+  label,
+  count,
+  external = false,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  label: string;
+  count: number;
+  external?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={cn(
+        "-mb-[2px] inline-flex items-center gap-2 border-b-2 px-4 py-2 text-[11px] font-bold uppercase tracking-spec transition-colors",
+        active
+          ? external
+            ? "border-ext-fill bg-ext-fill text-ext-fill-foreground"
+            : "border-foreground bg-foreground text-background"
+          : "border-transparent text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
+      )}
+    >
+      {icon}
+      {label}
+      <span className="font-mono text-[10px] tabular-nums opacity-75">
+        · {count}
+      </span>
+    </button>
+  );
+}
+
+const RELEASED_COLS =
+  "grid-cols-[120px_minmax(0,140px)_minmax(0,1fr)_110px_100px_auto]";
+
+// Released external aircraft: folded by default, newest release first. A
+// compact ledger rather than cards — these are history until the customer
+// returns, at which point Reactivate brings the full card back.
+function ReleasedSection({
+  open,
+  onToggle,
+  items,
+  readOnly,
+  onHistory,
+  onReactivate,
+  onDelete,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  items: AircraftSummary[];
+  readOnly: boolean;
+  onHistory: (tail: string) => void;
+  onReactivate: (tail: string) => void;
+  onDelete: (aircraft: Aircraft) => void;
+}) {
+  return (
+    <div className="pt-5 space-y-3">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center gap-3 text-left"
+      >
+        {open ? (
+          <ChevronDown className="h-4 w-4 text-muted-foreground" />
+        ) : (
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        )}
+        <h2 className="font-display text-sm font-semibold uppercase tracking-spec text-muted-foreground">
+          Released · {items.length}
+        </h2>
+        <span className="h-px flex-1 bg-foreground/20" />
+      </button>
+
+      {open && (
+        <div className="border border-foreground/20 bg-card">
+          <div
+            className={cn(
+              "grid items-center border-b border-foreground/15 bg-foreground/[0.04] text-[10px] font-bold uppercase tracking-spec text-muted-foreground",
+              RELEASED_COLS,
+            )}
+          >
+            <span className="px-3 py-1.5">Tail</span>
+            <span className="px-3 py-1.5">Model</span>
+            <span className="px-3 py-1.5">Customer</span>
+            <span className="px-3 py-1.5">Released</span>
+            <span className="px-3 py-1.5">Left open</span>
+            <span className="px-3 py-1.5 text-right">Actions</span>
+          </div>
+          {items.map((s) => {
+            const a = s.aircraft;
+            const c = a.customer;
+            const leftOpen = s.events.length + s.defects.length;
+            return (
+              <div
+                key={a.tailNumber}
+                className={cn(
+                  "grid items-center border-b border-foreground/10 last:border-b-0 text-sm hover:bg-foreground/[0.025]",
+                  RELEASED_COLS,
+                )}
+              >
+                <span className="px-3 py-1.5 font-mono font-bold tracking-stamp text-ext-fg">
+                  {a.tailNumber}
+                </span>
+                <span className="truncate px-3 py-1.5">{a.model}</span>
+                <span className="flex min-w-0 items-baseline gap-2 px-3 py-1.5">
+                  <span className="truncate font-semibold">{c?.name ?? "—"}</span>
+                  {(c?.phone || c?.email) && (
+                    <span className="truncate text-[11px] text-muted-foreground">
+                      {[c?.phone, c?.email].filter(Boolean).join(" · ")}
+                    </span>
+                  )}
+                </span>
+                <span className="px-3 py-1.5 font-mono text-xs tabular-nums">
+                  {a.releasedAt ? formatDate(a.releasedAt) : "—"}
+                </span>
+                <span
+                  className={cn(
+                    "px-3 py-1.5 text-xs",
+                    leftOpen > 0
+                      ? "font-semibold text-sev-yellow-fg"
+                      : "text-muted-foreground",
+                  )}
+                  title={
+                    leftOpen > 0
+                      ? `${s.events.length} open event(s), ${s.defects.length} open defect(s) — shown again on reactivation`
+                      : "Nothing left open"
+                  }
+                >
+                  {leftOpen > 0
+                    ? `${leftOpen} item${leftOpen === 1 ? "" : "s"}`
+                    : "none"}
+                </span>
+                <span className="flex items-center justify-end gap-0.5 px-2 py-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-[10px] font-bold uppercase tracking-spec"
+                    onClick={() => onHistory(a.tailNumber)}
+                    title="Full history of this aircraft"
+                  >
+                    <History className="h-3.5 w-3.5" />
+                    History
+                  </Button>
+                  {!readOnly && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-[10px] font-bold uppercase tracking-spec text-ext-fg hover:text-ext-fg"
+                        onClick={() => onReactivate(a.tailNumber)}
+                        title="Customer is back — put the card on the External tab again"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Reactivate
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 hover:text-sev-red-fg"
+                        onClick={() => onDelete(a)}
+                        title="Delete (only for an aircraft added by mistake)"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </>
+                  )}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+

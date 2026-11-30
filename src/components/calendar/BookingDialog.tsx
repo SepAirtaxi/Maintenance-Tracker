@@ -17,6 +17,8 @@ import { subscribeLocations } from "@/services/locations";
 import { normaliseTailNumber } from "@/lib/tails";
 import { cn } from "@/lib/utils";
 import type { Aircraft, Booking, Defect, Location, MaintenanceEvent } from "@/types";
+import { groupFleetForPicker, isExternal, isReleased } from "@/lib/fleet";
+import ExtMark from "@/components/aircraft/ExtMark";
 
 type Props = {
   open: boolean;
@@ -109,12 +111,23 @@ export default function BookingDialog({
     setConfirmingDelete(false);
   }, [open, booking, prefill]);
 
-  const tailOptions = useMemo(
-    () => fleet.map((a) => a.tailNumber).sort((a, b) => a.localeCompare(b)),
-    [fleet],
-  );
+  // Own fleet first, then active external (customer) aircraft — each
+  // suggestion labelled so the two never blur. Released aircraft aren't
+  // offered; reactivate them on the External tab first.
+  const tailOptions = useMemo(() => {
+    const { own, external } = groupFleetForPicker(fleet);
+    return [
+      ...own.map((a) => ({ tail: a.tailNumber, label: a.model })),
+      ...external.map((a) => ({
+        tail: a.tailNumber,
+        label: `EXTERNAL · ${a.customer?.name ?? a.model}`,
+      })),
+    ];
+  }, [fleet]);
 
   const normalisedTail = normaliseTailNumber(tail);
+  const selectedAircraft =
+    fleet.find((a) => a.tailNumber === normalisedTail) ?? null;
 
   const eventOptions = useMemo(() => {
     const list = events
@@ -181,8 +194,14 @@ export default function BookingDialog({
       setError("Tail number is required.");
       return;
     }
-    if (!fleet.some((a) => a.tailNumber === normalisedTail)) {
+    if (!selectedAircraft) {
       setError(`Unknown tail number: ${normalisedTail}.`);
+      return;
+    }
+    if (!isEdit && isReleased(selectedAircraft)) {
+      setError(
+        `${normalisedTail} is a released external aircraft — reactivate it on Overview → External aircraft before booking.`,
+      );
       return;
     }
     const fromDate = inputDateToDate(from);
@@ -279,7 +298,17 @@ export default function BookingDialog({
 
           <div className="py-4 space-y-4 min-w-0">
             <div className="space-y-2">
-              <Label htmlFor="bookingTail">Tail number</Label>
+              <Label htmlFor="bookingTail" className="flex items-center gap-2">
+                Tail number
+                {selectedAircraft && isExternal(selectedAircraft) && (
+                  <span className="inline-flex items-center gap-1.5 font-normal normal-case tracking-normal">
+                    <ExtMark />
+                    <span className="text-[11px] text-ext-fg">
+                      {selectedAircraft.customer?.name ?? "External aircraft"}
+                    </span>
+                  </span>
+                )}
+              </Label>
               <Input
                 id="bookingTail"
                 value={tail}
@@ -293,7 +322,7 @@ export default function BookingDialog({
               />
               <datalist id="bookingTailList">
                 {tailOptions.map((t) => (
-                  <option key={t} value={t} />
+                  <option key={t.tail} value={t.tail} label={t.label} />
                 ))}
               </datalist>
             </div>

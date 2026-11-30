@@ -12,6 +12,8 @@ import {
   type StatementDoc,
 } from "@/lib/statementPdf";
 import { subscribeAircraft } from "@/services/aircraft";
+import { groupFleetForPicker } from "@/lib/fleet";
+import ExtMark from "@/components/aircraft/ExtMark";
 import { normaliseTailNumber } from "@/lib/tails";
 import { attachStatement } from "@/services/statements";
 import { useAuth } from "@/context/AuthContext";
@@ -334,6 +336,10 @@ function TailSelect({
   onChange: (tail: string) => void;
   fleet: Aircraft[];
 }) {
+  // Own fleet and external (customer) aircraft in separate groups; released
+  // external aircraft are left out until reactivated.
+  const { own, external } = groupFleetForPicker(fleet);
+  const selectedExternal = external.some((a) => a.tailNumber === value);
   return (
     <div className="relative">
       <select
@@ -346,12 +352,30 @@ function TailSelect({
         )}
       >
         <option value="">Select registration…</option>
-        {fleet.map((a) => (
-          <option key={a.tailNumber} value={a.tailNumber}>
-            {a.tailNumber} — {a.model}
-          </option>
-        ))}
+        <optgroup label="Own fleet">
+          {own.map((a) => (
+            <option key={a.tailNumber} value={a.tailNumber}>
+              {a.tailNumber} — {a.model}
+            </option>
+          ))}
+        </optgroup>
+        {external.length > 0 && (
+          <optgroup label="External aircraft (customer)">
+            {external.map((a) => (
+              <option key={a.tailNumber} value={a.tailNumber}>
+                {a.tailNumber} — {a.model}
+                {a.customer?.name ? ` · ${a.customer.name}` : ""}
+              </option>
+            ))}
+          </optgroup>
+        )}
       </select>
+      {selectedExternal && (
+        <ExtMark
+          className="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2"
+          title="External (customer) aircraft"
+        />
+      )}
       <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
     </div>
   );

@@ -59,6 +59,17 @@
     --note-bg: 56 100% 90%;         /* pale highlighter wash */
     --note-edge: 50 90% 42%;
     --note-fg: 45 80% 14%;          /* near-black olive ink */
+
+    /* External (customer) aircraft — an identity colour, not a severity.
+       A dignified violet that sits apart from the navy own-fleet stamp, the
+       amber accent and every sev-/axis- hue, so "not ours" reads at a glance
+       wherever a tail appears. `fill` is the solid stamp/marker, `bg` a light
+       wash, `edge` hairlines, `fg` text on light surfaces. */
+    --ext-fill: 266 36% 40%;
+    --ext-fill-foreground: 0 0% 100%;
+    --ext-bg: 266 55% 95%;
+    --ext-edge: 266 32% 64%;
+    --ext-fg: 266 42% 30%;
   }
 }
 
@@ -68,6 +79,10 @@
     border-color: hsl(var(--border) / 0.22);
   }
   html {
+    /* Always reserve the scrollbar's width, so the centred layout doesn't
+       shift sideways between long pages (scrollbar) and short ones (none) —
+       e.g. switching Overview tabs Own fleet ↔ External. */
+    scrollbar-gutter: stable;
     font-family: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
     font-feature-settings: "ss01", "cv11", "calt" 1;
   }
@@ -117,6 +132,10 @@
     letter-spacing: 0.05em;
     background: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
+  }
+  .tail-stamp-external {
+    background: hsl(var(--ext-fill));
+    color: hsl(var(--ext-fill-foreground));
   }
 
   /* Display heading — used for h1's */

@@ -3,6 +3,7 @@ import { format, getISOWeek, isSameDay, isToday } from "date-fns";
 import { Building2, Check, MapPin, StickyNote } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getAircraftStatus } from "@/lib/aircraftStatus";
+import { isExternal, isOwnFleet, isReleased } from "@/lib/fleet";
 import {
   buildBookingGroups,
   describeBookingGroups,
@@ -29,6 +30,8 @@ type Props = {
 };
 
 const TAIL_COL_PX = 84;
+// Marker for the divider row between own-fleet and external rows.
+const EXTERNAL_HEADER = "external-header" as const;
 const ROW_HEIGHT_PX = 36;
 const HEADER_HEIGHT_PX = 36;
 
@@ -151,6 +154,27 @@ export default function CalendarGrid({
     return m;
   }, [locations]);
 
+  // Own fleet on top, then a labelled External section. Released external
+  // aircraft only appear while one of their bookings is in view, so past
+  // visits stay findable without cluttering the planning rows.
+  const rows = useMemo((): (Aircraft | typeof EXTERNAL_HEADER)[] => {
+    const byTail = (a: Aircraft, b: Aircraft) =>
+      a.tailNumber.localeCompare(b.tailNumber);
+    const own = fleet.filter(isOwnFleet).sort(byTail);
+    const ext = fleet
+      .filter(isExternal)
+      .filter(
+        (a) =>
+          !isReleased(a) ||
+          (bookingsByTail.get(a.tailNumber) ?? []).some(
+            (b) => bookingColumns(b, days) !== null,
+          ),
+      )
+      .sort(byTail);
+    return ext.length > 0 ? [...own, EXTERNAL_HEADER, ...ext] : own;
+  }, [fleet, bookingsByTail, days]);
+  const externalRowCount = rows.length - 1 - rows.indexOf(EXTERNAL_HEADER);
+
   const todayIdx = useMemo(() => {
     return days.findIndex((d) => isToday(d));
   }, [days]);
@@ -218,9 +242,26 @@ export default function CalendarGrid({
       </div>
 
       {/* Tail rows */}
-      {fleet.map((a, rowIdx) => {
+      {rows.map((a, rowIdx) => {
+        if (a === EXTERNAL_HEADER) {
+          return (
+            <div
+              key="external-header"
+              className="flex items-center gap-2 border-y border-ext-edge/50 bg-ext-bg px-2 py-1"
+            >
+              <span className="text-[10px] font-bold uppercase tracking-spec text-ext-fg">
+                External aircraft · {externalRowCount}
+              </span>
+              <span className="text-[10px] text-ext-fg/70">
+                customer aircraft — not own fleet
+              </span>
+            </div>
+          );
+        }
         const tailBookings = bookingsByTail.get(a.tailNumber) ?? [];
-        const status = getAircraftStatus(a);
+        const external = isExternal(a);
+        // External aircraft carry no airworthiness status of ours.
+        const status = external ? "airworthy" : getAircraftStatus(a);
         const grounded = status === "grounded";
         const outOfProduction = status === "out-of-production";
         const offline = grounded || outOfProduction;
@@ -242,9 +283,22 @@ export default function CalendarGrid({
                 "border-r border-foreground/15 px-2 flex flex-col justify-center font-mono text-xs font-bold tabular-nums tracking-stamp",
                 grounded && "text-sev-red-fg",
                 outOfProduction && "text-muted-foreground",
+                external && "border-l-[3px] border-l-ext-fill text-ext-fg",
               )}
+              title={
+                external
+                  ? `${a.tailNumber} — external aircraft${
+                      a.customer?.name ? ` (${a.customer.name})` : ""
+                    }${isReleased(a) ? ", released" : ""}`
+                  : undefined
+              }
             >
               <span className="truncate leading-tight">{a.tailNumber}</span>
+              {external && (
+                <span className="truncate text-[8px] font-bold uppercase tracking-spec text-ext-fg/80 leading-none">
+                  {isReleased(a) ? "Ext · released" : "External"}
+                </span>
+              )}
               {grounded && (
                 <span className="text-[8px] font-bold uppercase tracking-spec text-sev-red-fg/80 leading-none">
                   Grounded

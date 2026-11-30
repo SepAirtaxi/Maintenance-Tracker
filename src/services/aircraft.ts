@@ -1,6 +1,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -16,7 +17,11 @@ import { db } from "@/lib/firebase";
 import { logAudit } from "@/services/audit";
 import { formatMinutesAsDuration } from "@/lib/time";
 import { normaliseTailNumber } from "@/lib/tails";
-import type { Aircraft, GroundingCauseType } from "@/types";
+import type {
+  Aircraft,
+  AircraftCustomer,
+  GroundingCauseType,
+} from "@/types";
 
 const aircraftCol = () => collection(db, "aircraft");
 const aircraftDoc = (tailNumber: string) => doc(db, "aircraft", tailNumber);
@@ -42,7 +47,7 @@ export async function createAircraft(input: {
   const ref = aircraftDoc(tail);
   const existing = await getDoc(ref);
   if (existing.exists()) {
-    throw new Error(`Aircraft ${tail} already exists.`);
+    throw new Error(describeExistingTail(existing.data() as Aircraft));
   }
 
   await setDoc(ref, {
@@ -73,6 +78,193 @@ export async function createAircraft(input: {
     action: "create",
     entity: "aircraft",
     summary: `Aircraft ${tail} created (model: ${model})`,
+  });
+}
+
+// A tail number can only exist once (it is the document id), so a clash tells
+// the user where the existing record lives instead of a bare "exists".
+function describeExistingTail(a: Aircraft): string {
+  if (a.external !== true) {
+    return `${a.tailNumber} already exists in the own fleet.`;
+  }
+  if (a.released === true) {
+    return `${a.tailNumber} is already registered as a released external aircraft — reactivate it from the Released list on the External tab.`;
+  }
+  return `${a.tailNumber} is already on the External tab.`;
+}
+
+// ── External (customer) aircraft ──────────────────────────────────────────
+
+export type CustomerInput = {
+  name: string;
+  phone: string;
+  email: string;
+};
+
+function cleanCustomer(input: CustomerInput): AircraftCustomer {
+  const name = input.name.trim();
+  if (!name) throw new Error("Customer (company or person) is required.");
+  return {
+    name,
+    phone: input.phone.trim() || null,
+    email: input.email.trim() || null,
+  };
+}
+
+export async function createExternalAircraft(input: {
+  tailNumber: string;
+  model: string;
+  customer: CustomerInput;
+}): Promise<void> {
+  const tail = normaliseTailNumber(input.tailNumber);
+  const model = input.model.trim();
+  if (!tail) throw new Error("Tail number is required.");
+  if (!model) throw new Error("Model is required.");
+  const customer = cleanCustomer(input.customer);
+
+  const ref = aircraftDoc(tail);
+  const existing = await getDoc(ref);
+  if (existing.exists()) {
+    throw new Error(describeExistingTail(existing.data() as Aircraft));
+  }
+
+  await setDoc(ref, {
+    tailNumber: tail,
+    model,
+    external: true,
+    customer,
+    released: false,
+    releasedAt: null,
+    releasedBy: null,
+    airworthy: true,
+    totalTimeMinutes: null,
+    previousTotalTimeMinutes: null,
+    totalTimeUpdatedAt: null,
+    totalTimeUpdatedBy: null,
+    totalTimeSource: null,
+    totalLandings: null,
+    // Not ours, so never in Flightlogger. Stored explicitly as well as being
+    // skipped by the sync, so the TTAF dialog offers hand-entered landings.
+    syncTtafFromFlightlogger: false,
+    groundingCauseType: null,
+    groundingCauseId: null,
+    groundingReason: null,
+    groundedAt: null,
+    groundedBy: null,
+    outOfProduction: false,
+    outOfProductionReason: null,
+    outOfProductionAt: null,
+    outOfProductionBy: null,
+    latestStatement: null,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  logAudit(tail, {
+    action: "create",
+    entity: "aircraft",
+    summary: `External aircraft ${tail} added (model: ${model}, customer: ${customer.name})`,
+  });
+}
+
+export async function updateExternalAircraft(
+  tailNumber: string,
+  input: { model: string; customer: CustomerInput },
+): Promise<void> {
+  const tail = normaliseTailNumber(tailNumber);
+  const model = input.model.trim();
+  if (!model) throw new Error("Model cannot be empty.");
+  const customer = cleanCustomer(input.customer);
+
+  const existing = await getDoc(aircraftDoc(tail));
+  if (!existing.exists()) throw new Error(`Aircraft ${tail} not found.`);
+  const prev = existing.data() as Aircraft;
+
+  await updateDoc(aircraftDoc(tail), {
+    model,
+    customer,
+    updatedAt: serverTimestamp(),
+  });
+
+  const changes: string[] = [];
+  if (prev.model !== model) changes.push(`model ${prev.model} → ${model}`);
+  const before = prev.customer;
+  if (before?.name !== customer.name)
+    changes.push(`customer ${before?.name ?? "—"} → ${customer.name}`);
+  if ((before?.phone ?? null) !== customer.phone)
+    changes.push(`phone ${before?.phone ?? "—"} → ${customer.phone ?? "—"}`);
+  if ((before?.email ?? null) !== customer.email)
+    changes.push(`email ${before?.email ?? "—"} → ${customer.email ?? "—"}`);
+  if (changes.length > 0) {
+    logAudit(tail, {
+      action: "update",
+      entity: "aircraft",
+      summary: `External aircraft updated: ${changes.join(", ")}`,
+    });
+  }
+}
+
+// Job done: move the aircraft off the active External tab. Nothing else is
+// touched — open items, bookings and notes stay exactly as they are, so a
+// reactivation picks up where it left off.
+export async function releaseAircraft(
+  tailNumber: string,
+  byUid: string,
+): Promise<void> {
+  const tail = normaliseTailNumber(tailNumber);
+  await updateDoc(aircraftDoc(tail), {
+    released: true,
+    releasedAt: serverTimestamp(),
+    releasedBy: byUid,
+    updatedAt: serverTimestamp(),
+  });
+  logAudit(tail, {
+    action: "update",
+    entity: "aircraft",
+    summary: "Released — removed from the active External tab (history kept)",
+  });
+}
+
+export async function reactivateAircraft(tailNumber: string): Promise<void> {
+  const tail = normaliseTailNumber(tailNumber);
+  await updateDoc(aircraftDoc(tail), {
+    released: false,
+    releasedAt: null,
+    releasedBy: null,
+    updatedAt: serverTimestamp(),
+  });
+  logAudit(tail, {
+    action: "update",
+    entity: "aircraft",
+    summary: "Reactivated — back on the active External tab",
+  });
+}
+
+// The aircraft becomes ours (purchase, or we take over its CAMO). Same
+// document, so all history comes along. The Flightlogger opt-out is cleared
+// back to the default (sync on) — switch it off in Settings if this tail's
+// hours are kept elsewhere. The customer details are dropped.
+export async function moveToOwnFleet(tailNumber: string): Promise<void> {
+  const tail = normaliseTailNumber(tailNumber);
+  const existing = await getDoc(aircraftDoc(tail));
+  if (!existing.exists()) throw new Error(`Aircraft ${tail} not found.`);
+  const prev = existing.data() as Aircraft;
+
+  await updateDoc(aircraftDoc(tail), {
+    external: false,
+    customer: null,
+    released: false,
+    releasedAt: null,
+    releasedBy: null,
+    syncTtafFromFlightlogger: deleteField(),
+    updatedAt: serverTimestamp(),
+  });
+  logAudit(tail, {
+    action: "update",
+    entity: "aircraft",
+    summary: `Moved from External to own fleet${
+      prev.customer?.name ? ` (was customer: ${prev.customer.name})` : ""
+    } — Flightlogger sync now on by default`,
   });
 }
 
