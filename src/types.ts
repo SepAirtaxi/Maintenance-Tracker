@@ -65,9 +65,11 @@ export type Aircraft = {
   // landings rides on the TTAF audit entry — a single "sync occurred" line
   // covers both deltas; manual edits log their own "Landings: a → b" line.
   totalLandings?: number | null;
-  // Free-text remark shown in the aircraft header. Used for context that
-  // doesn't belong on a specific event/defect (e.g. "grounded — waiting on
-  // spare part"). Null/absent when no note is set.
+  // LEGACY — the old single free-text aircraft note. Superseded by the `notes`
+  // collection (see `Note`), which allows several notes per aircraft plus
+  // notes on individual events/defects. A member's Overview load copies any
+  // value into a `notes` doc (once); the new app neither shows nor writes this
+  // field. Left in place so the previously deployed app still shows it.
   note?: string | null;
   // Grounding cause. Set when the aircraft is grounded, cleared when lifted.
   // - `defect`/`event`: `groundingCauseId` is the linked Defect/MaintenanceEvent id.
@@ -373,6 +375,44 @@ export type Project = {
   createdAt: Timestamp;
   createdBy: string;
   updatedAt: Timestamp;
+};
+
+// ─── Notes ───────────────────────────────────────────────────────────────
+// Free-text notes on an aircraft as a whole, or on one of its events/defects.
+// Any member may add or edit any note (typo fixes included); every change is
+// written to the aircraft's audit log. Notes are never deleted — "done" keeps
+// them as history. Notes on an event/defect close automatically when that
+// item is closed/resolved or deleted.
+export type NoteTargetType = "aircraft" | "event" | "defect";
+
+// Why a note is done: closed by hand, or closed because the event/defect it
+// sat on was closed / deleted.
+export type NoteDoneReason = "manual" | "item-closed" | "item-deleted";
+
+export type Note = {
+  id: string;
+  tailNumber: string;
+  targetType: NoteTargetType;
+  // Event/defect id for line notes; null for aircraft-level notes.
+  targetId: string | null;
+  text: string;
+  // Flagged to be raised at the Friday production meeting. Stays on until
+  // someone unticks it or the note is done.
+  productionMeeting: boolean;
+  done: boolean;
+  doneAt: Timestamp | null;
+  // Initials of whoever closed it (or closed the item it sat on).
+  doneBy: string | null;
+  doneReason: NoteDoneReason | null;
+  createdAt: Timestamp;
+  createdByUid: string;
+  // Initials. Empty for notes carried over from the legacy single aircraft
+  // note, whose author was never recorded.
+  createdBy: string;
+  updatedAt: Timestamp;
+  // Initials of the last person to change the text — null until edited.
+  editedBy: string | null;
+  editedAt: Timestamp | null;
 };
 
 // 07 Tasks — shared "post-it" board. Each member owns their own notes; the

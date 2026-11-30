@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import {
   Ban,
@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   ShieldOff,
   StickyNote,
+  Users,
   Wrench,
   MoveRight,
 } from "lucide-react";
@@ -35,6 +36,8 @@ import {
 } from "@/lib/bookingDisplay";
 import EventRow, { EVENTS_GRID_COLS } from "@/components/overview/EventRow";
 import DefectsList from "@/components/overview/DefectsList";
+import { PmChip } from "@/components/overview/NoteMarkers";
+import type { NoteFocus } from "@/components/overview/NotesDialog";
 import type {
   Aircraft,
   AircraftStatus,
@@ -43,6 +46,7 @@ import type {
   LatestStatement,
   Location,
   MaintenanceEvent,
+  Note,
 } from "@/types";
 
 // One booking + the events/defects it links to. Resolved in the parent
@@ -70,6 +74,9 @@ type Props = {
   // ≤3 working days away (or already started) — WOQ or no paperwork at all.
   woReminders: WoReminderCandidate[];
   locationsById: ReadonlyMap<string, Location>;
+  // Open notes on this tail — aircraft-level and line notes together, sorted
+  // production-meeting first, then newest first.
+  notes: Note[];
   readOnly?: boolean;
   onOpenEditLog: () => void;
   onUpdateTtaf: () => void;
@@ -87,7 +94,7 @@ type Props = {
   onResolveDefect: (defect: Defect) => void;
   onDeferDefect: (defect: Defect) => void;
   onViewDeferralHistory: (defect: Defect) => void;
-  onEditNote: () => void;
+  onOpenNotes: (focus: NoteFocus) => void;
   onViewStatement: () => void;
   onOpenLinkedDefect?: (defect: Defect) => void;
   onOpenLinkedEvent?: (event: MaintenanceEvent) => void;
@@ -116,6 +123,7 @@ export default function AircraftCard({
   closeouts,
   woReminders,
   locationsById,
+  notes,
   readOnly = false,
   onOpenEditLog,
   onUpdateTtaf,
@@ -133,7 +141,7 @@ export default function AircraftCard({
   onResolveDefect,
   onDeferDefect,
   onViewDeferralHistory,
-  onEditNote,
+  onOpenNotes,
   onViewStatement,
   onOpenLinkedDefect,
   onOpenLinkedEvent,
@@ -184,6 +192,27 @@ export default function AircraftCard({
     aircraft.groundingCauseType === "event" && aircraft.groundingCauseId
       ? events.find((e) => e.id === aircraft.groundingCauseId) ?? null
       : null;
+
+  // Split the tail's open notes by where they sit. Each list keeps the
+  // incoming order (PM first, newest first).
+  const { aircraftNotes, notesByEvent, notesByDefect, pmCount } = useMemo(() => {
+    const aircraftNotes: Note[] = [];
+    const notesByEvent = new Map<string, Note[]>();
+    const notesByDefect = new Map<string, Note[]>();
+    let pmCount = 0;
+    for (const n of notes) {
+      if (n.productionMeeting) pmCount++;
+      if (n.targetType === "aircraft" || !n.targetId) {
+        aircraftNotes.push(n);
+        continue;
+      }
+      const map = n.targetType === "event" ? notesByEvent : notesByDefect;
+      const arr = map.get(n.targetId) ?? [];
+      arr.push(n);
+      map.set(n.targetId, arr);
+    }
+    return { aircraftNotes, notesByEvent, notesByDefect, pmCount };
+  }, [notes]);
 
   const stripeClass = airworthy
     ? stripe[worstSeverity]
@@ -262,6 +291,18 @@ export default function AircraftCard({
                 )}
               </span>
             )}
+            {pmCount > 0 && (
+              <button
+                type="button"
+                onClick={() => onOpenNotes({ type: "aircraft" })}
+                title={`${pmCount} note${pmCount === 1 ? "" : "s"} flagged for the production meeting — click to open this aircraft's notes`}
+                className="inline-flex shrink-0 items-center gap-1 border border-note-edge bg-note-fill px-2 py-1 text-[10px] font-bold uppercase tracking-spec text-note-fg transition-colors hover:brightness-95"
+              >
+                <Users className="h-3 w-3" />
+                PM
+                <span className="font-mono tabular-nums">· {pmCount}</span>
+              </button>
+            )}
             {aircraft.updatedAt && (
               <span
                 className="ml-auto pl-3 font-mono text-[9px] uppercase tracking-spec text-muted-foreground tabular-nums whitespace-nowrap"
@@ -276,11 +317,10 @@ export default function AircraftCard({
           <div className="col-start-2 col-span-3 row-start-1 flex items-center justify-center border-b border-l border-foreground/10 px-3 py-2">
             <ActionToolbar
               readOnly={readOnly}
-              noteExists={!!aircraft.note}
               onAddEvent={onAddEvent}
               onAddDefect={onAddDefect}
               onAddBooking={onAddBooking}
-              onEditNote={onEditNote}
+              onOpenNotes={() => onOpenNotes({ type: "aircraft" })}
               onOpenEditLog={onOpenEditLog}
               onPrint={onPrint}
             />
@@ -401,11 +441,10 @@ export default function AircraftCard({
           reason={aircraft.outOfProductionReason ?? null}
         />
       )}
-      {aircraft.note && (
-        <NoteBanner
-          note={aircraft.note}
-          readOnly={readOnly}
-          onEdit={onEditNote}
+      {aircraftNotes.length > 0 && (
+        <NotesBlock
+          notes={aircraftNotes}
+          onOpen={() => onOpenNotes({ type: "aircraft" })}
         />
       )}
       {closeouts.length > 0 && (
@@ -442,7 +481,9 @@ export default function AircraftCard({
                 currentTtafMinutes={aircraft.totalTimeMinutes}
                 bookingPhase={bookingPhases.events.get(event.id)}
                 hangarEntryMs={bookingPhases.eventHangarEntry.get(event.id)}
+                notes={notesByEvent.get(event.id) ?? []}
                 readOnly={readOnly}
+                onOpenNotes={() => onOpenNotes({ type: "event", id: event.id })}
                 onEdit={() => onEditEvent(event)}
                 onDelete={() => onDeleteEvent(event)}
                 onResolve={() => onResolveEvent(event)}
@@ -457,7 +498,9 @@ export default function AircraftCard({
           defects={defects}
           currentTtafMinutes={aircraft.totalTimeMinutes}
           bookingPhases={bookingPhases.defects}
+          notesByDefect={notesByDefect}
           readOnly={readOnly}
+          onOpenNotes={(d) => onOpenNotes({ type: "defect", id: d.id })}
           onEdit={onEditDefect}
           onDelete={onDeleteDefect}
           onResolve={onResolveDefect}
@@ -652,20 +695,18 @@ function StripLabel({
 
 function ActionToolbar({
   readOnly,
-  noteExists,
   onAddEvent,
   onAddDefect,
   onAddBooking,
-  onEditNote,
+  onOpenNotes,
   onOpenEditLog,
   onPrint,
 }: {
   readOnly: boolean;
-  noteExists: boolean;
   onAddEvent: () => void;
   onAddDefect: () => void;
   onAddBooking: () => void;
-  onEditNote: () => void;
+  onOpenNotes: () => void;
   onOpenEditLog: () => void;
   onPrint: () => void;
 }) {
@@ -689,8 +730,8 @@ function ActionToolbar({
           />
           <ActionBtn
             label="Note"
-            title={noteExists ? "Edit note" : "New note"}
-            onClick={onEditNote}
+            title="New note — also lists every open note on this aircraft"
+            onClick={onOpenNotes}
           />
         </div>
       )}
@@ -882,7 +923,7 @@ function EventsColumnHeader({ readOnly }: { readOnly: boolean }) {
         <span className="border-l border-r border-foreground/15 px-1 text-center">
           Hours
         </span>
-        <span className="text-center pl-2">{readOnly ? "" : "Actions"}</span>
+        <span className="text-center pl-2">{readOnly ? "Notes" : "Actions"}</span>
       </div>
     </div>
   );
@@ -1026,36 +1067,54 @@ function OutOfProductionBanner({ reason }: { reason: string | null }) {
   );
 }
 
-function NoteBanner({
-  note,
-  readOnly,
-  onEdit,
-}: {
-  note: string;
-  readOnly: boolean;
-  onEdit: () => void;
-}) {
+// Aircraft-level notes, one line each. Capped at three lines so a busy tail
+// doesn't push its ledger down the page; the rest sit behind "+N more", and
+// every line opens the full notes list (where notes are read, edited and
+// closed). Highlighter-yellow kicker, deliberately off the severity palette.
+const NOTES_VISIBLE = 3;
+
+function NotesBlock({ notes, onOpen }: { notes: Note[]; onOpen: () => void }) {
+  const visible = notes.slice(0, NOTES_VISIBLE);
+  const hidden = notes.length - visible.length;
   return (
-    <div className="flex items-stretch border-t border-foreground/10 bg-sev-yellow-bg text-sev-yellow-fg">
-      <div className="flex items-center gap-1.5 border-r border-sev-yellow-edge/30 px-2.5 py-1">
+    <div className="flex items-stretch border-t border-foreground/10 bg-note-bg text-note-fg">
+      <div className="flex w-[108px] shrink-0 items-center gap-1.5 border-r border-note-edge/50 bg-note-fill px-2.5 py-1">
         <StickyNote className="h-3 w-3" />
-        <span className="text-[8px] font-bold uppercase tracking-spec">
-          Note
+        <span className="text-[9px] font-bold uppercase tracking-spec">
+          Notes
+        </span>
+        <span className="ml-auto font-mono text-[10px] font-bold tabular-nums">
+          {notes.length}
         </span>
       </div>
-      <div className="flex-1 flex items-center px-3 py-1 whitespace-pre-wrap break-words text-xs">
-        {note}
+      <div className="min-w-0 flex-1 divide-y divide-note-edge/25">
+        {visible.map((n) => (
+          <button
+            key={n.id}
+            type="button"
+            onClick={onOpen}
+            title={n.text}
+            className="flex w-full min-w-0 items-center gap-2 px-3 py-1 text-left text-xs transition-colors hover:bg-note-fill/40"
+          >
+            {n.productionMeeting && <PmChip />}
+            <span className="min-w-0 flex-1 truncate">{n.text}</span>
+            <span className="shrink-0 whitespace-nowrap font-mono text-[9px] tabular-nums text-note-fg/65">
+              {n.createdBy ? `${n.createdBy} · ` : ""}
+              {formatDate(n.createdAt)}
+            </span>
+          </button>
+        ))}
+        {hidden > 0 && (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="flex w-full items-center gap-1 px-3 py-0.5 text-left text-[10px] font-bold uppercase tracking-spec text-note-fg/80 transition-colors hover:bg-note-fill/40"
+          >
+            + {hidden} more
+            <ChevronRight className="h-3 w-3" />
+          </button>
+        )}
       </div>
-      {!readOnly && (
-        <button
-          type="button"
-          onClick={onEdit}
-          title="Edit note"
-          className="px-2 text-sev-yellow-fg/70 transition-colors hover:bg-sev-yellow-bg/70 hover:text-sev-yellow-fg"
-        >
-          <Pencil className="h-3 w-3" />
-        </button>
-      )}
     </div>
   );
 }

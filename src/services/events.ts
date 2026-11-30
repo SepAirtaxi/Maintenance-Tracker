@@ -22,6 +22,7 @@ import {
 } from "@/services/aircraft";
 import { clearNotification } from "@/services/notifications";
 import { snapshotItemResolution } from "@/services/bookings";
+import { closeNotesForItem } from "@/services/notes";
 import { NEEDS_BOOKING_MINUTES_THRESHOLD } from "@/lib/eventStatus";
 import type { EventStatus, MaintenanceEvent } from "@/types";
 
@@ -317,6 +318,9 @@ export async function resolveEvent(
     label: prev.warning,
     itemKind: "event",
   });
+
+  // Notes on this line have nothing left to sit on — close them with it.
+  await closeNotesForItem(prev.tailNumber, "event", id, "item-closed", prev.warning);
 }
 
 export const MAX_EXTENSION_HOURS = 5;
@@ -525,5 +529,6 @@ export async function deleteEvent(id: string): Promise<void> {
       summary: `Event deleted: ${prev.warning}`,
     });
     await clearNotification("auto-grounded", prev.tailNumber, id);
+    await closeNotesForItem(prev.tailNumber, "event", id, "item-deleted", prev.warning);
   }
 }

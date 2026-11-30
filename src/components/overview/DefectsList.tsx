@@ -16,8 +16,9 @@ import WorkOrderCell from "@/components/overview/WorkOrderCell";
 import PlanStatusPill from "@/components/overview/PlanStatusPill";
 import { EVENTS_GRID_COLS } from "@/components/overview/EventRow";
 import { updateDefect } from "@/services/defects";
-import type { Defect } from "@/types";
+import type { Defect, Note } from "@/types";
 import FullTextTitle from "./FullTextTitle";
+import { LineNoteButton } from "./NoteMarkers";
 
 // Share the events grid template so the Status column lines up vertically
 // across event and defect rows on the same aircraft card.
@@ -29,7 +30,10 @@ type Props = {
   currentTtafMinutes: number | null;
   // defectId → where it stands against its linked hangar bookings.
   bookingPhases: ReadonlyMap<string, BookingPhase>;
+  // defectId → open notes on that defect, sorted PM-first then newest.
+  notesByDefect: ReadonlyMap<string, Note[]>;
   readOnly?: boolean;
+  onOpenNotes: (defect: Defect) => void;
   onEdit: (defect: Defect) => void;
   onDelete: (defect: Defect) => void;
   onResolve: (defect: Defect) => void;
@@ -86,7 +90,9 @@ export default function DefectsList({
   defects,
   currentTtafMinutes,
   bookingPhases,
+  notesByDefect,
   readOnly = false,
+  onOpenNotes,
   onEdit,
   onDelete,
   onResolve,
@@ -147,7 +153,7 @@ export default function DefectsList({
           <span className="border-l border-r border-foreground/15 px-1 text-center">
             Hours
           </span>
-          <span className="text-center pl-2">{readOnly ? "" : "Actions"}</span>
+          <span className="text-center pl-2">{readOnly ? "Notes" : "Actions"}</span>
         </div>
       </div>
       {defects.map((d) => {
@@ -226,6 +232,11 @@ export default function DefectsList({
               {formatHoursLeft(flownMinutes)}
             </div>
             <div className="flex items-center justify-end gap-px pl-2">
+              <LineNoteButton
+                notes={notesByDefect.get(d.id) ?? []}
+                readOnly={readOnly}
+                onClick={() => onOpenNotes(d)}
+              />
               {!readOnly && (
                 <>
                   <button

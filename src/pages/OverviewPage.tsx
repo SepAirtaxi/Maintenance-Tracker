@@ -21,7 +21,9 @@ import DeleteEventDialog from "@/components/overview/DeleteEventDialog";
 import TtafDialog from "@/components/overview/TtafDialog";
 import BookingDialog from "@/components/calendar/BookingDialog";
 import BookingViewDialog from "@/components/calendar/BookingViewDialog";
-import NoteDialog from "@/components/overview/NoteDialog";
+import NotesDialog, {
+  type NotesTarget,
+} from "@/components/overview/NotesDialog";
 import GroundingDialog from "@/components/overview/GroundingDialog";
 import DefectFormDialog from "@/components/overview/DefectFormDialog";
 import DeleteDefectDialog from "@/components/overview/DeleteDefectDialog";
@@ -67,6 +69,11 @@ import { subscribeLocations } from "@/services/locations";
 import { subscribeUsers } from "@/services/users";
 import { subscribeEventTemplates } from "@/services/eventTemplates";
 import {
+  migrateLegacyAircraftNote,
+  sortOpenNotes,
+  subscribeNotes,
+} from "@/services/notes";
+import {
   buildBookedIdSets,
   buildBookingPhases,
   daysSinceDeferred,
@@ -93,9 +100,13 @@ import type {
   EventTemplate,
   Location,
   MaintenanceEvent,
+  Note,
   Notification,
   UserProfile,
 } from "@/types";
+
+// Shared empty list so cards without notes get a stable prop.
+const NO_NOTES: Note[] = [];
 
 // Renders a Firestore timestamp as `YYYY-MM-DD HH:mm` in Europe/Copenhagen —
 // the form SEP reads as an instrument readout. Returns "" for null so callers
@@ -364,6 +375,7 @@ export default function OverviewPage() {
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [allTemplates, setAllTemplates] = useState<EventTemplate[]>([]);
+  const [allNotes, setAllNotes] = useState<Note[]>([]);
 
   const [sortKey, setSortKey] = useState<SortKey>("tail");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
@@ -402,7 +414,7 @@ export default function OverviewPage() {
   const [bookingPrefillTail, setBookingPrefillTail] = useState<string>("");
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
   const [viewingBooking, setViewingBooking] = useState<Booking | null>(null);
-  const [noteTarget, setNoteTarget] = useState<Aircraft | null>(null);
+  const [notesTarget, setNotesTarget] = useState<NotesTarget | null>(null);
   const [groundingTarget, setGroundingTarget] = useState<Aircraft | null>(null);
 
   const [defectFormOpen, setDefectFormOpen] = useState(false);
@@ -433,6 +445,41 @@ export default function OverviewPage() {
   useEffect(() => subscribeLocations(setAllLocations), []);
   useEffect(() => subscribeUsers(setAllUsers), []);
   useEffect(() => subscribeEventTemplates(setAllTemplates), []);
+  useEffect(
+    () =>
+      subscribeNotes(setAllNotes, (err) =>
+        console.error("notes subscription failed", err),
+      ),
+    [],
+  );
+
+  // One-time carry-over of the old single aircraft note into the notes list.
+  // Members only (viewers can't write); each tail is attempted once per page
+  // load, and the copy is a no-op once it already exists.
+  const legacyNotesTried = useRef(new Set<string>());
+  useEffect(() => {
+    if (isViewer || !user || !aircraft) return;
+    for (const a of aircraft) {
+      if (!a.note?.trim() || legacyNotesTried.current.has(a.tailNumber)) continue;
+      legacyNotesTried.current.add(a.tailNumber);
+      migrateLegacyAircraftNote(a.tailNumber).catch((err) =>
+        console.error(`legacy note migration failed for ${a.tailNumber}`, err),
+      );
+    }
+  }, [isViewer, user, aircraft]);
+
+  // Open notes per tail, sorted production-meeting first, then newest.
+  const openNotesByTail = useMemo(() => {
+    const byTail = new Map<string, Note[]>();
+    for (const n of allNotes) {
+      if (n.done) continue;
+      const arr = byTail.get(n.tailNumber) ?? [];
+      arr.push(n);
+      byTail.set(n.tailNumber, arr);
+    }
+    for (const [tail, arr] of byTail) byTail.set(tail, sortOpenNotes(arr));
+    return byTail;
+  }, [allNotes]);
   useEffect(() => {
     if (isViewer) return;
     return subscribeBookingReminders(setBookingReminders);
@@ -1103,6 +1150,7 @@ export default function OverviewPage() {
       closeouts={closeoutByTail.get(s.aircraft.tailNumber) ?? []}
       woReminders={woByTail.get(s.aircraft.tailNumber) ?? []}
       locationsById={locationsById}
+      notes={openNotesByTail.get(s.aircraft.tailNumber) ?? NO_NOTES}
       readOnly={isViewer}
       onOpenEditLog={() => setHistoryTail(s.aircraft.tailNumber)}
       onUpdateTtaf={() => setTtafTarget(s.aircraft)}
@@ -1120,7 +1168,9 @@ export default function OverviewPage() {
       onResolveDefect={setDefectResolveTarget}
       onDeferDefect={setDefectDeferTarget}
       onViewDeferralHistory={setDeferralHistoryTarget}
-      onEditNote={() => setNoteTarget(s.aircraft)}
+      onOpenNotes={(focus) =>
+        setNotesTarget({ tailNumber: s.aircraft.tailNumber, focus })
+      }
       onViewStatement={() => {
         const statement = s.aircraft.latestStatement;
         if (statement)
@@ -1408,9 +1458,13 @@ export default function OverviewPage() {
         onEdit={promoteViewToEdit}
         readOnly={isViewer}
       />
-      <NoteDialog
-        aircraft={noteTarget}
-        onClose={() => setNoteTarget(null)}
+      <NotesDialog
+        target={notesTarget}
+        notes={allNotes}
+        events={allEvents}
+        defects={allDefects}
+        readOnly={isViewer}
+        onClose={() => setNotesTarget(null)}
       />
       <GroundingDialog
         aircraft={groundingTarget}

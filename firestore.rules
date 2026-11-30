@@ -64,6 +64,16 @@ service cloud.firestore {
       allow write: if isMember();
     }
 
+    // Notes on an aircraft or on one of its events/defects. Any member may
+    // add or edit any note (the aircraft audit log records who changed what);
+    // viewers read them on the overview card. Never deleted — "done" keeps
+    // them as history.
+    match /notes/{noteId} {
+      allow read: if signedIn();
+      allow create, update: if isMember();
+      allow delete: if false;
+    }
+
     match /eventTemplates/{templateId} {
       allow read: if signedIn();
       allow write: if isMember();

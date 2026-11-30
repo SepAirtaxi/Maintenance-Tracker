@@ -13,8 +13,9 @@ import {
 import WorkOrderCell from "@/components/overview/WorkOrderCell";
 import PlanStatusPill from "@/components/overview/PlanStatusPill";
 import { updateEvent } from "@/services/events";
-import type { MaintenanceEvent } from "@/types";
+import type { MaintenanceEvent, Note } from "@/types";
 import FullTextTitle from "./FullTextTitle";
+import { LineNoteButton } from "./NoteMarkers";
 
 // Shared grid template — header row in AircraftCard and the defects list must
 // use the same one so the Status column lines up across event / defect rows.
@@ -23,9 +24,10 @@ import FullTextTitle from "./FullTextTitle";
 // hairline dividers — the table reads like a ledger instead of a UI.
 // WOQ / WO are 100px — fits the ERP's 11-char ids (e.g. "WOQ26-00024") in
 // 11px mono without truncating. Status is 210px for the longest small-caps
-// pill, "WOQ + booking created".
+// pill, "WOQ + booking created". Actions is 144px: four 24px icon buttons
+// plus the note slot, which widens to a ~30px badge once a note exists.
 export const EVENTS_GRID_COLS =
-  "grid-cols-[100px_100px_minmax(0,1fr)_210px_100px_104px_70px_70px_112px]";
+  "grid-cols-[100px_100px_minmax(0,1fr)_210px_100px_104px_70px_70px_144px]";
 
 const sevSquare: Record<Severity, string> = {
   green: "bg-sev-green-edge",
@@ -59,7 +61,10 @@ type Props = {
   bookingPhase: BookingPhase | undefined;
   // First day of the running linked booking — the day the countdown stops.
   hangarEntryMs?: number;
+  // Open notes on this event, sorted PM-first then newest.
+  notes: Note[];
   readOnly?: boolean;
+  onOpenNotes: () => void;
   onEdit: () => void;
   onDelete: () => void;
   onResolve: () => void;
@@ -71,7 +76,9 @@ export default function EventRow({
   currentTtafMinutes,
   bookingPhase,
   hangarEntryMs,
+  notes,
   readOnly = false,
+  onOpenNotes,
   onEdit,
   onDelete,
   onResolve,
@@ -240,6 +247,7 @@ export default function EventRow({
       )}
       {/* Action strip — square ghost buttons with hairline separators */}
       <div className="flex items-center justify-end gap-px pl-2">
+        <LineNoteButton notes={notes} readOnly={readOnly} onClick={onOpenNotes} />
         {!readOnly && (
           <>
             <button

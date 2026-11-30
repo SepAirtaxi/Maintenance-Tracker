@@ -62,6 +62,12 @@ export default {
           "green-bg": "hsl(var(--sev-green-bg))",
           "green-edge": "hsl(var(--sev-green-edge))",
         },
+        note: {
+          fill: "hsl(var(--note-fill))",
+          bg: "hsl(var(--note-bg))",
+          edge: "hsl(var(--note-edge))",
+          fg: "hsl(var(--note-fg))",
+        },
         axis: {
           "hours-fg": "hsl(var(--axis-hours-fg))",
           "hours-bg": "hsl(var(--axis-hours-bg))",

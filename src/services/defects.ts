@@ -22,6 +22,7 @@ import {
 } from "@/services/aircraft";
 import { clearNotification } from "@/services/notifications";
 import { snapshotItemResolution } from "@/services/bookings";
+import { closeNotesForItem } from "@/services/notes";
 import type { Defect } from "@/types";
 
 const defectsCol = () => collection(db, "defects");
@@ -318,6 +319,8 @@ export async function resolveDefect(
     label: prev.title,
     itemKind: "defect",
   });
+  // Notes on this line have nothing left to sit on — close them with it.
+  await closeNotesForItem(prev.tailNumber, "defect", id, "item-closed", prev.title);
 }
 
 export async function deferDefect(
@@ -404,5 +407,6 @@ export async function deleteDefect(id: string): Promise<void> {
       summary: `Defect deleted: ${prev.title}`,
     });
     await clearNotification("deferral-overdue", prev.tailNumber, id);
+    await closeNotesForItem(prev.tailNumber, "defect", id, "item-deleted", prev.title);
   }
 }

@@ -49,6 +49,16 @@
     --axis-cycles-fg: 22 80% 34%;   /* orange */
     --axis-cycles-bg: 26 92% 92%;
     --axis-cycles-edge: 24 75% 70%;
+
+    /* Notes — deliberately OFF the palette. A loud highlighter yellow that
+       must catch the eye on a card full of navy and soft pastels. Kept apart
+       from --sev-yellow-* (honey/cream = "due soon"): a note is not a
+       severity. `fill` is the solid marker (line badge, kicker, PM chip),
+       `bg` the light wash behind note text, `fg` the ink on both. */
+    --note-fill: 56 100% 54%;       /* highlighter yellow */
+    --note-bg: 56 100% 90%;         /* pale highlighter wash */
+    --note-edge: 50 90% 42%;
+    --note-fg: 45 80% 14%;          /* near-black olive ink */
   }
 }
 
