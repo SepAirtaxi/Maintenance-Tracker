@@ -12,12 +12,23 @@ import ProjectsPage from "@/pages/ProjectsPage";
 import TasksPage from "@/pages/TasksPage";
 import LoginPage from "@/pages/LoginPage";
 import ProfilePage from "@/pages/ProfilePage";
+import PresenterPage from "@/pages/PresenterPage";
 
 export default function App() {
   return (
     <AuthProvider>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        {/* Production-meeting presenter — its own full-screen window, outside
+            the normal page chrome. Read-only, so viewers may open it too. */}
+        <Route
+          path="/present"
+          element={
+            <ProtectedRoute>
+              <PresenterPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           element={
             <ProtectedRoute>

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import NotificationBannerStack from "@/components/notifications/NotificationBannerStack";
+import PresenterRemote from "@/components/presenter/PresenterRemote";
 import {
   subscribeSyncMeta,
   type FlightloggerSyncMeta,
@@ -340,6 +341,7 @@ export default function Layout() {
           </>
         )}
       </main>
+      <PresenterRemote />
     </div>
   );
 }

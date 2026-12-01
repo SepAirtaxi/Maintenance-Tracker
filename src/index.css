@@ -150,6 +150,59 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: "ss01", "zero";
   }
+
+  /* Presenter — one split-flap cell of the registration on the tail stamp.
+     A darker tile with a hairline across the middle, like a gate board. */
+  .flap-cell {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 0.74em;
+    padding: 0.1em 0 0.08em;
+    background: hsl(var(--foreground) / 0.35);
+    box-shadow: inset 0 0 0 1px hsl(var(--primary-foreground) / 0.12);
+  }
+  .flap-cell::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    background: hsl(var(--primary) / 0.85);
+  }
+
+  /* Presenter — something on the slide just changed (usually an edit made on
+     the laptop during the meeting). An amber wash that fades out, laid over
+     the row so the row keeps its own tint underneath. */
+  .presenter-flash {
+    position: relative;
+  }
+  .presenter-flash::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: presenter-flash 2.6s ease-out forwards;
+  }
+  @keyframes presenter-flash {
+    0%,
+    25% {
+      background: hsl(var(--accent) / 0.32);
+      box-shadow: inset 0 0 0 3px hsl(var(--accent));
+    }
+    100% {
+      background: hsl(var(--accent) / 0);
+      box-shadow: inset 0 0 0 3px hsl(var(--accent) / 0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .presenter-flash::after {
+      animation-duration: 0.01s;
+    }
+  }
 }
 
 @media print {

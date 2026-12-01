@@ -47,12 +47,20 @@ const CLASS: Record<PlanStatus, string> = {
     "border-dashed border-foreground/40 bg-card text-muted-foreground",
 };
 
-export default function PlanStatusPill({ status }: { status: PlanStatus }) {
+export default function PlanStatusPill({
+  status,
+  className,
+}: {
+  status: PlanStatus;
+  // Size overrides (the presenter draws it at TV size).
+  className?: string;
+}) {
   return (
     <span
       className={cn(
         "inline-flex items-center border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-spec whitespace-nowrap",
         CLASS[status],
+        className,
       )}
       title={TITLE[status]}
     >

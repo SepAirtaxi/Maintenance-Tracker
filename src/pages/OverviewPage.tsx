@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   History,
+  MonitorPlay,
   Plane,
   PlaneTakeoff,
   Plus,
@@ -52,8 +53,14 @@ import ReleaseAircraftDialog, {
 } from "@/components/aircraft/ReleaseAircraftDialog";
 import DeleteAircraftDialog from "@/components/aircraft/DeleteAircraftDialog";
 import { formatDate } from "@/lib/format";
+import { sortEvents } from "@/lib/fleetSummary";
 import { isExternal, isOwnFleet, isReleased } from "@/lib/fleet";
 import { useAuth } from "@/context/AuthContext";
+import {
+  openPresenterWindow,
+  presenterRemote,
+  usePresenterLink,
+} from "@/lib/presenterLink";
 import { reactivateAircraft, subscribeAircraft } from "@/services/aircraft";
 import {
   clearEventBookingWindow,
@@ -94,12 +101,10 @@ import {
   getCloseoutCandidates,
   getDeferralStatus,
   getEventAttention,
-  getEventDueView,
   getMissingEventMatches,
   getNeedsBookingMatches,
   getWoReminderCandidates,
   worstSeverity,
-  type BookingPhases,
   type CloseoutCandidate,
   type WoReminderCandidate,
   type MissingEventMatch,
@@ -210,82 +215,6 @@ function formatEventList(titles: string[]): string {
   return `"${titles[0]}", "${titles[1]}", "${titles[2]}" and ${titles.length - 3} more`;
 }
 
-const EVENT_SEVERITY_ORDER: Record<Severity, number> = {
-  red: 0,
-  yellow: 1,
-  green: 2,
-  unknown: 3,
-};
-
-// Sorts events with WO-grouping: events sharing a workOrderNumber sit
-// adjacent to each other. Events with no WO# are each their own group, so
-// they slot in by severity/expiry as before. Groups sort by their worst
-// event first; within a group, severity then expiry.
-function sortEvents(
-  events: MaintenanceEvent[],
-  currentTtafMinutes: number | null,
-  phases: BookingPhases,
-): MaintenanceEvent[] {
-  // Sort on what the row actually shows: an event in the hangar on time, or
-  // rolled out awaiting closeout, no longer ranks as overdue.
-  const severityOf = (e: MaintenanceEvent) =>
-    getEventDueView(
-      e,
-      currentTtafMinutes,
-      phases.events.get(e.id),
-      phases.eventHangarEntry.get(e.id),
-    ).severity;
-  type GroupKey = string;
-  type Group = {
-    key: GroupKey;
-    events: MaintenanceEvent[];
-    worstRank: number;
-    earliestExpiry: number;
-  };
-
-  const groups = new Map<GroupKey, Group>();
-  let singletonCounter = 0;
-  for (const e of events) {
-    const wo = e.workOrderNumber?.trim();
-    // Blank/null WO# → unique key per event so each becomes its own group.
-    const key = wo ? `wo:${wo}` : `solo:${singletonCounter++}`;
-    const rank = EVENT_SEVERITY_ORDER[severityOf(e)];
-    const expiry = e.expiryDate?.toMillis() ?? Number.POSITIVE_INFINITY;
-    const existing = groups.get(key);
-    if (existing) {
-      existing.events.push(e);
-      if (rank < existing.worstRank) existing.worstRank = rank;
-      if (expiry < existing.earliestExpiry) existing.earliestExpiry = expiry;
-    } else {
-      groups.set(key, {
-        key,
-        events: [e],
-        worstRank: rank,
-        earliestExpiry: expiry,
-      });
-    }
-  }
-
-  const sortedGroups = [...groups.values()].sort((a, b) => {
-    if (a.worstRank !== b.worstRank) return a.worstRank - b.worstRank;
-    return a.earliestExpiry - b.earliestExpiry;
-  });
-
-  const result: MaintenanceEvent[] = [];
-  for (const g of sortedGroups) {
-    g.events.sort((a, b) => {
-      const sa = EVENT_SEVERITY_ORDER[severityOf(a)];
-      const sb = EVENT_SEVERITY_ORDER[severityOf(b)];
-      if (sa !== sb) return sa - sb;
-      const da = a.expiryDate?.toMillis() ?? Number.POSITIVE_INFINITY;
-      const db = b.expiryDate?.toMillis() ?? Number.POSITIVE_INFINITY;
-      return da - db;
-    });
-    result.push(...g.events);
-  }
-  return result;
-}
-
 // The two Overview tabs. Own fleet = our aircraft (the original overview);
 // External = customer aircraft we do Part-145 work on. Kept in the URL
 // (`?view=external`) so a refresh or a shared link lands on the same tab.
@@ -360,6 +289,8 @@ const byTail = (a: AircraftSummary, b: AircraftSummary) =>
 
 export default function OverviewPage() {
   const { isViewer, user } = useAuth();
+  // Production-meeting presenter window (on the TV), if one is open.
+  const presenter = usePresenterLink();
   const [aircraft, setAircraft] = useState<Aircraft[] | null>(null);
   const [allEvents, setAllEvents] = useState<MaintenanceEvent[]>([]);
   const [allDefects, setAllDefects] = useState<Defect[]>([]);
@@ -1046,11 +977,42 @@ export default function OverviewPage() {
   );
   const tabCardCount = pillGroups.reduce((n, g) => n + g.items.length, 0);
 
-  const jumpToTail = (tail: string) => {
+  const scrollToCard = (tail: string) => {
     const el = cardRefs.current.get(tail);
     if (!el) return;
     el.scrollIntoView({ behavior: "smooth", block: "start" });
     setActiveTail(tail);
+  };
+
+  // While the presenter is up, jumping to an own-fleet tail here moves the TV
+  // along with it — one aircraft list drives both screens.
+  const jumpToTail = (tail: string) => {
+    scrollToCard(tail);
+    if (presenter.connected && !externalTails.has(tail)) {
+      presenterRemote.goTo(tail);
+    }
+  };
+
+  // …and the other way round: when the TV moves on (its own keys, or the
+  // remote's arrows), bring that aircraft's card up here, ready for edits.
+  const followedTail = useRef<string | null>(null);
+  useEffect(() => {
+    if (!presenter.connected) {
+      followedTail.current = null;
+      return;
+    }
+    if (presenter.tail === followedTail.current) return;
+    followedTail.current = presenter.tail;
+    if (presenter.tail && tab === "own") scrollToCard(presenter.tail);
+    // scrollToCard only reads refs and a state setter.
+  }, [presenter.connected, presenter.tail, tab]);
+
+  const openPresenter = () => {
+    if (!openPresenterWindow()) {
+      window.alert(
+        "The browser blocked the presenter window. Allow pop-ups for this site and try again.",
+      );
+    }
   };
 
   // Scrollspy: highlight the pill whose card sits in the top ~35% band of the
@@ -1303,6 +1265,24 @@ export default function OverviewPage() {
           />
         </div>
         <div className="flex items-center gap-1.5">
+          {tab === "own" && (
+            <Button
+              onClick={openPresenter}
+              size="sm"
+              variant="outline"
+              title={
+                presenter.connected
+                  ? "The presenter window is open — bring it to the front"
+                  : "Open the production-meeting presenter in its own window, for the TV"
+              }
+            >
+              <MonitorPlay className="h-3.5 w-3.5" />
+              {presenter.connected ? "Presenting" : "Present"}
+              {presenter.connected && (
+                <span className="ml-0.5 h-1.5 w-1.5 rounded-full bg-accent" />
+              )}
+            </Button>
+          )}
           <Button
             onClick={() => setUpcomingOpen(true)}
             size="sm"
