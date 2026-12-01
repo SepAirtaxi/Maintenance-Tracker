@@ -265,6 +265,24 @@
     box-shadow: none !important;
     zoom: 0.7;
   }
+
+  /* Statistics dialog — while it is open, a print-only copy of the stats
+     (.stats-print, StatisticsDialog) sits directly under <body>. On paper
+     that copy is all there is: the page, the dialog and its overlay are left
+     out, so the Print button and Ctrl+P give the same clean report. The
+     dialog's scroll lock (overflow: hidden on body) is lifted so every sheet
+     prints, not just the first. */
+  body:has(> .stats-print) > *:not(.stats-print) {
+    display: none !important;
+  }
+  html body:has(> .stats-print) {
+    overflow: visible !important;
+  }
+  .stats-print,
+  .stats-print * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 }
 
 @layer utilities {

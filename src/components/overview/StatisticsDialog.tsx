@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal, flushSync } from "react-dom";
 import { format, getDaysInMonth } from "date-fns";
-import { CloudOff } from "lucide-react";
+import { CloudOff, Printer } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -44,6 +45,11 @@ const YEAR_COLORS = [
 ];
 const MAX_YEARS = YEAR_COLORS.length;
 
+// The moment a print was taken, as stamped on the paper.
+function fmtSnapshot(d: Date): string {
+  return format(d, "dd.MM.yyyy HH:mm");
+}
+
 // Signed H:MM, rounded to the minute.
 function fmtH(minutes: number): string {
   const r = Math.round(minutes);
@@ -81,9 +87,12 @@ export default function StatisticsDialog({
   onClose,
 }: Props) {
   const tail = aircraft?.tailNumber ?? null;
+  const open = !!aircraft;
   const [readings, setReadings] = useState<CounterReading[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<"month" | "cumulative">("month");
+  // When the printout was taken — restamped as printing starts.
+  const [snapshot, setSnapshot] = useState(() => new Date());
 
   useEffect(() => {
     if (!tail) return;
@@ -104,59 +113,170 @@ export default function StatisticsDialog({
     };
   }, [tail]);
 
+  // Printing. While the dialog is open, a print-only copy of the statistics
+  // sits directly under <body>, and on paper it is the only thing shown
+  // (index.css) — no page behind, no overlay, no dialog scroll box cutting
+  // it off. So the Print button and Ctrl+P give the same clean report. The
+  // snapshot stamp is written synchronously as printing starts, so the time
+  // on the paper is the time it was printed.
+  useEffect(() => {
+    if (!open) return;
+    const stamp = () => flushSync(() => setSnapshot(new Date()));
+    window.addEventListener("beforeprint", stamp);
+    return () => window.removeEventListener("beforeprint", stamp);
+  }, [open]);
+
   const stats = useMemo(
     () => (readings ? computeFlightStats(readings, bookings, defects) : null),
     [readings, bookings, defects],
   );
 
   const syncOff = aircraft?.syncTtafFromFlightlogger === false;
+  const hasData = !!stats?.trackedFrom && stats.months.length > 0;
+
+  // The same view (incl. By month / Accumulated) for screen and paper.
+  const content = (print: boolean) =>
+    error ? (
+      <p className="text-sm text-destructive" role="alert">
+        {error}
+      </p>
+    ) : !stats ? (
+      <p className="py-10 text-center text-sm text-muted-foreground">
+        Loading TTAF history…
+      </p>
+    ) : !stats.trackedFrom || stats.months.length === 0 ? (
+      <p className="py-10 text-center text-sm text-muted-foreground">
+        No TTAF readings on file for this aircraft yet.
+      </p>
+    ) : (
+      <StatsBody
+        stats={stats}
+        currentTtaf={aircraft?.totalTimeMinutes ?? null}
+        syncOff={syncOff}
+        view={view}
+        onViewChange={setView}
+        print={print}
+        ledgerCaption={
+          print && tail ? (
+            <LedgerCaption tail={tail} snapshot={snapshot} />
+          ) : undefined
+        }
+      />
+    );
 
   return (
-    <Dialog open={!!aircraft} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-[min(96vw,1000px)] w-[min(96vw,1000px)] max-h-[92vh] gap-4">
-        <DialogHeader className="pr-8">
-          <DialogTitle className="flex items-baseline gap-2.5">
-            Statistics
-            <span className="font-mono text-base font-bold tracking-stamp">
-              {aircraft?.tailNumber}
-            </span>
-          </DialogTitle>
-          <DialogDescription>
-            {aircraft?.model}
-            {stats?.trackedFrom && (
-              <>
-                {" · "}flight hours from the TTAF history, counted since{" "}
-                <span className="font-mono">
-                  {format(stats.trackedFrom, "dd.MM.yyyy")}
+    <>
+      <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+        <DialogContent className="max-w-[min(96vw,1000px)] w-[min(96vw,1000px)] max-h-[92vh] gap-4">
+          <DialogHeader className="flex-row items-center justify-between gap-4 pr-8">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <DialogTitle className="flex items-baseline gap-2.5">
+                Statistics
+                <span className="font-mono text-base font-bold tracking-stamp">
+                  {aircraft?.tailNumber}
                 </span>
-              </>
-            )}
-          </DialogDescription>
-        </DialogHeader>
+              </DialogTitle>
+              <DialogDescription>
+                {aircraft?.model}
+                {stats?.trackedFrom && (
+                  <>
+                    {" · "}flight hours from the TTAF history, counted since{" "}
+                    <span className="font-mono">
+                      {format(stats.trackedFrom, "dd.MM.yyyy")}
+                    </span>
+                  </>
+                )}
+              </DialogDescription>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              disabled={!hasData}
+              title="Print the statistics as shown, stamped with the date and time of printing"
+              className="inline-flex shrink-0 items-center gap-1.5 border border-foreground/25 px-3 py-1.5 text-[10px] font-bold uppercase tracking-spec text-foreground/80 transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-40"
+            >
+              <Printer className="h-3 w-3" />
+              Print
+            </button>
+          </DialogHeader>
 
-        {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        ) : !stats ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            Loading TTAF history…
-          </p>
-        ) : !stats.trackedFrom || stats.months.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            No TTAF readings on file for this aircraft yet.
-          </p>
-        ) : (
-          <StatsBody
-            stats={stats}
-            currentTtaf={aircraft?.totalTimeMinutes ?? null}
-            syncOff={syncOff}
-            view={view}
-            onViewChange={setView}
-          />
+          {content(false)}
+        </DialogContent>
+      </Dialog>
+
+      {aircraft &&
+        createPortal(
+          <div className="stats-print hidden print:block">
+            <PrintMasthead
+              aircraft={aircraft}
+              trackedFrom={stats?.trackedFrom ?? null}
+              snapshot={snapshot}
+            />
+            {content(true)}
+          </div>,
+          document.body,
         )}
-      </DialogContent>
-    </Dialog>
+    </>
+  );
+}
+
+// Paper-only heading: what, which aircraft, and when the snapshot was taken.
+function PrintMasthead({
+  aircraft,
+  trackedFrom,
+  snapshot,
+}: {
+  aircraft: Aircraft;
+  trackedFrom: Date | null;
+  snapshot: Date;
+}) {
+  return (
+    <header className="mb-4 flex items-end justify-between gap-6 border-b-2 border-foreground pb-3">
+      <div className="min-w-0">
+        <h1 className="flex items-baseline gap-3 font-display text-2xl font-medium leading-tight tracking-tight text-foreground">
+          Flight statistics
+          <span className="font-mono text-xl font-bold tracking-stamp">
+            {aircraft.tailNumber}
+          </span>
+        </h1>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {aircraft.model}
+          {trackedFrom && (
+            <>
+              {" · "}flight hours from the TTAF history, counted since{" "}
+              <span className="font-mono">
+                {format(trackedFrom, "dd.MM.yyyy")}
+              </span>
+            </>
+          )}
+        </p>
+      </div>
+      <div className="shrink-0 border border-foreground/25 px-3 py-2 text-right">
+        <div className="label-eyebrow">Snapshot</div>
+        <div className="mt-1 font-mono text-base font-bold leading-none text-foreground">
+          {fmtSnapshot(snapshot)}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+// Heads the ledger, which starts its own sheet, so a loose page still says
+// which aircraft and which snapshot it belongs to.
+function LedgerCaption({ tail, snapshot }: { tail: string; snapshot: Date }) {
+  return (
+    <div className="mb-2 flex items-baseline justify-between gap-4">
+      <span className="label-eyebrow-strong">
+        Month by month ·{" "}
+        <span className="font-mono tracking-stamp">{tail}</span>
+      </span>
+      <span className="label-eyebrow">
+        Snapshot{" "}
+        <span className="font-mono tracking-normal text-foreground/80">
+          {fmtSnapshot(snapshot)}
+        </span>
+      </span>
+    </div>
   );
 }
 
@@ -166,12 +286,17 @@ function StatsBody({
   syncOff,
   view,
   onViewChange,
+  print = false,
+  ledgerCaption,
 }: {
   stats: FlightStats;
   currentTtaf: number | null;
   syncOff: boolean;
   view: "month" | "cumulative";
   onViewChange: (v: "month" | "cumulative") => void;
+  // The paper copy: no view switch, and the ledger starts a new sheet.
+  print?: boolean;
+  ledgerCaption?: ReactNode;
 }) {
   const trackedFrom = stats.trackedFrom!;
   const cur = stats.currentMonth;
@@ -188,9 +313,11 @@ function StatsBody({
   const hours = stats.totalMinutes / 60;
 
   return (
-    <div className="flex flex-col gap-4">
+    // On paper the blocks stack as plain blocks (not flex), so the page
+    // break before the ledger is honoured by every browser.
+    <div className={print ? "space-y-4" : "flex flex-col gap-4"}>
       {syncOff && (
-        <div className="flex items-start gap-2 border border-sev-yellow-edge/60 border-l-4 border-l-sev-yellow-edge bg-sev-yellow-bg px-3 py-2 text-xs text-sev-yellow-fg">
+        <div className="flex break-inside-avoid items-start gap-2 border border-sev-yellow-edge/60 border-l-4 border-l-sev-yellow-edge bg-sev-yellow-bg px-3 py-2 text-xs text-sev-yellow-fg">
           <CloudOff className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             <span className="font-bold uppercase tracking-spec text-[10px]">
@@ -204,7 +331,7 @@ function StatsBody({
       )}
 
       {/* Headline figures — flight hours */}
-      <div className="grid grid-cols-4 divide-x divide-foreground/10 border border-foreground/15">
+      <div className="grid break-inside-avoid grid-cols-4 divide-x divide-foreground/10 border border-foreground/15">
         <Kpi
           label="Average / full month"
           value={
@@ -250,34 +377,36 @@ function StatsBody({
       </div>
 
       {/* Chart */}
-      <div className="border border-foreground/15">
+      <div className="break-inside-avoid border border-foreground/15">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-foreground/10 px-3 py-2">
           <span className="text-[10px] font-bold uppercase tracking-spec text-foreground/85">
             {view === "month" ? "Flight hours by month" : "Hours flown since tracking start"}
           </span>
-          <div className="inline-flex border border-foreground/20 divide-x divide-foreground/15">
-            {(
-              [
-                ["month", "By month"],
-                ["cumulative", "Accumulated"],
-              ] as const
-            ).map(([v, label]) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => onViewChange(v)}
-                aria-pressed={view === v}
-                className={cn(
-                  "px-2 py-0.5 text-[10px] font-bold uppercase tracking-spec transition-colors",
-                  view === v
-                    ? "bg-primary text-primary-foreground"
-                    : "text-foreground/70 hover:bg-foreground/[0.05] hover:text-foreground",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {!print && (
+            <div className="inline-flex border border-foreground/20 divide-x divide-foreground/15">
+              {(
+                [
+                  ["month", "By month"],
+                  ["cumulative", "Accumulated"],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => onViewChange(v)}
+                  aria-pressed={view === v}
+                  className={cn(
+                    "px-2 py-0.5 text-[10px] font-bold uppercase tracking-spec transition-colors",
+                    view === v
+                      ? "bg-primary text-primary-foreground"
+                      : "text-foreground/70 hover:bg-foreground/[0.05] hover:text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           {view === "month" && <MonthLegend stats={stats} />}
         </div>
         {view === "month" ? (
@@ -288,7 +417,7 @@ function StatsBody({
       </div>
 
       {/* Other indicators */}
-      <div className="grid grid-cols-3 divide-x divide-foreground/10 border border-foreground/15">
+      <div className="grid break-inside-avoid grid-cols-3 divide-x divide-foreground/10 border border-foreground/15">
         <Kpi
           small
           label="Average time per landing"
@@ -323,9 +452,12 @@ function StatsBody({
         />
       </div>
 
-      <MonthLedger stats={stats} />
+      <div className={print ? "break-before-page" : undefined}>
+        {ledgerCaption}
+        <MonthLedger stats={stats} />
+      </div>
 
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="break-inside-avoid text-[11px] leading-relaxed text-muted-foreground">
         How it's counted: Flightlogger is read at the first app load of the
         day, so each TTAF increase is counted on the day before the reading.
         If nobody opens the app for a few days, those days' flying lands on
@@ -925,7 +1057,7 @@ function MonthLedger({ stats }: { stats: FlightStats }) {
           key={m.key}
           className={cn(
             cols,
-            "border-b border-foreground/[0.07] px-3 py-1.5 text-xs last:border-b-0",
+            "break-inside-avoid border-b border-foreground/[0.07] px-3 py-1.5 text-xs last:border-b-0",
           )}
         >
           <span className="flex items-baseline gap-2">
