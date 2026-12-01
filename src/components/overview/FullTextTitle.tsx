@@ -20,7 +20,9 @@ export default function FullTextTitle({ text }: { text: string }) {
         <DialogContent
           aria-describedby={undefined}
           // Hide the built-in close X — backdrop click / Esc dismisses.
-          className="max-w-xl p-6 [&>button:last-child]:hidden"
+          // (No padding override — the default keeps the scrollbar-lane
+          // compensation on the right.)
+          className="max-w-xl [&>button:last-child]:hidden"
         >
           <DialogTitle className="font-sans text-base font-medium leading-relaxed tracking-normal whitespace-pre-wrap break-words">
             {text}

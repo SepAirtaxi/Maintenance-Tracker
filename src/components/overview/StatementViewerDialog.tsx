@@ -76,7 +76,7 @@ export default function StatementViewerDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="h-[88vh] w-[min(96vw,64rem)] max-w-none grid-rows-[auto_minmax(0,1fr)] gap-0 p-0">
+      <DialogContent className="h-[88vh] w-[min(96vw,64rem)] max-w-none grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 scroll-lane-auto">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-foreground/15 px-5 py-3 pr-12">
           <div className="min-w-0">
             <DialogTitle className="flex items-baseline gap-2">

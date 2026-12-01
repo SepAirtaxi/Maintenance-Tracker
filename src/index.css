@@ -70,6 +70,13 @@
     --ext-bg: 266 55% 95%;
     --ext-edge: 266 32% 64%;
     --ext-fg: 266 42% 30%;
+
+    /* Statistics charts — one navy hue stepped light→dark for calendar years
+       (an ordered series): y0 = the newest year, darkest, y1/y2 = the years
+       before it. Validated as an ordinal ramp on the white card surface. */
+    --chart-y0: 218 45% 24%;
+    --chart-y1: 218 38% 48%;
+    --chart-y2: 218 40% 72%;
   }
 }
 
@@ -98,6 +105,26 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+  /* Scrollbars never push content sideways ─────────────────────────────
+     1. Dialogs lock page scrolling (Radix → react-remove-scroll-bar), which
+        also adds a scrollbar-wide right margin to <body> so the page "doesn't
+        jump". The html rule above already keeps that gutter, so the margin
+        compensated twice and shifted the whole page left on every dialog.
+        Cancel it (the extra `html` beats the injected rule's specificity).
+     2. Every vertical scroll box reserves its scrollbar lane up front, so a
+        dialog or list doesn't narrow when its content grows past the height
+        limit (loading → loaded, switching tabs). `--sb-lane` is the width
+        reserved, which dialogs give back out of their right padding (see
+        components/ui/dialog.tsx; --scrollbar-w is set in main.tsx). Opt out
+        with `.scroll-lane-auto` on a box that never scrolls as a whole. */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
+  .overflow-y-auto {
+    scrollbar-gutter: stable;
+    --sb-lane: var(--scrollbar-w, 0px);
+  }
+
   /* Selection — accent amber on ink */
   ::selection {
     background: hsl(var(--accent) / 0.35);
@@ -237,5 +264,14 @@
   body.printing-card .print-target {
     box-shadow: none !important;
     zoom: 0.7;
+  }
+}
+
+@layer utilities {
+  /* Opt-out from the reserved scrollbar lane (see "Scrollbars never push
+     content sideways" above). */
+  .scroll-lane-auto {
+    scrollbar-gutter: auto;
+    --sb-lane: 0px;
   }
 }

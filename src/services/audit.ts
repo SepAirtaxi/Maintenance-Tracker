@@ -156,6 +156,62 @@ function readingFromEntry(
   return { id, at: data.at.toDate(), minutes, source };
 }
 
+// ─── Counter history (statistics) ─────────────────────────────────────────
+// Every TTAF / landings reading the aircraft has ever had, oldest first, for
+// the Statistics dialog. One entry can carry TTAF, landings or both:
+//   • Flightlogger sync — "TTAF: a → b · landings c → d (source: flightlogger)"
+//     (the landings part only when landings changed; "TTAF: a (unchanged)"
+//     when only landings moved)
+//   • manual TTAF       — "TTAF: a → b (source: manual)"
+//   • manual landings   — "Landings: a → b (source: manual)"
+//   • legacy CSV import — "TTAF: a → b (source: import)" (before 2026-05-26)
+export type CounterReading = {
+  id: string;
+  at: Date;
+  // TTAF (integer minutes) on file right after this entry; null when the
+  // entry only moved landings.
+  ttafMinutes: number | null;
+  // Landings on file right after this entry; null when the entry didn't
+  // touch landings.
+  landings: number | null;
+  source: TtafSource | "import" | null;
+};
+
+const LANDINGS_AFTER_RE = /[Ll]andings:? \S+ → (\d+)/;
+
+export async function fetchCounterHistory(
+  tailNumber: string,
+): Promise<CounterReading[]> {
+  // Single-field equality — served by Firestore's automatic index, no
+  // composite index needed. Sorted client-side.
+  const snap = await getDocs(
+    query(auditCol(tailNumber), where("entity", "==", "ttaf")),
+  );
+  const out: CounterReading[] = [];
+  for (const d of snap.docs) {
+    const data = d.data() as Omit<AuditLogEntry, "id">;
+    // A just-written entry has no server timestamp yet — skip it.
+    if (!data.at) continue;
+    const ttaf = readingFromEntry(d.id, data);
+    const lm = data.summary.match(LANDINGS_AFTER_RE);
+    const landings = lm ? parseInt(lm[1], 10) : null;
+    // Landings-only manual lines ("Landings: …") carry no TTAF.
+    const ttafMinutes = data.summary.startsWith("Landings:")
+      ? null
+      : (ttaf?.minutes ?? null);
+    if (ttafMinutes == null && landings == null) continue;
+    const source: CounterReading["source"] = data.summary.includes(
+      "source: import",
+    )
+      ? "import"
+      : (ttaf?.source ??
+        (data.summary.includes("source: manual") ? "manual" : null));
+    out.push({ id: d.id, at: data.at.toDate(), ttafMinutes, landings, source });
+  }
+  out.sort((a, b) => a.at.getTime() - b.at.getTime());
+  return out;
+}
+
 export async function fetchTtafReadings(
   tailNumber: string,
   days = 30,

@@ -86,6 +86,11 @@ export default {
           "cycles-bg": "hsl(var(--axis-cycles-bg))",
           "cycles-edge": "hsl(var(--axis-cycles-edge))",
         },
+        chart: {
+          y0: "hsl(var(--chart-y0))",
+          y1: "hsl(var(--chart-y1))",
+          y2: "hsl(var(--chart-y2))",
+        },
       },
       borderRadius: {
         none: "0",

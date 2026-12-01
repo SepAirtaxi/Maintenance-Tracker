@@ -44,6 +44,7 @@ import UpcomingEventsDialog from "@/components/overview/UpcomingEventsDialog";
 import MissingDialog from "@/components/overview/MissingDialog";
 import CloseoutDialog from "@/components/overview/CloseoutDialog";
 import HistoryDialog from "@/components/overview/HistoryDialog";
+import StatisticsDialog from "@/components/overview/StatisticsDialog";
 import StatementViewerDialog, {
   type StatementTarget,
 } from "@/components/overview/StatementViewerDialog";
@@ -368,6 +369,7 @@ export default function OverviewPage() {
   const [deferralHistoryTarget, setDeferralHistoryTarget] =
     useState<Defect | null>(null);
   const [historyTail, setHistoryTail] = useState<string | null>(null);
+  const [statsTail, setStatsTail] = useState<string | null>(null);
   const [statementTarget, setStatementTarget] =
     useState<StatementTarget | null>(null);
   const [upcomingOpen, setUpcomingOpen] = useState(false);
@@ -548,6 +550,26 @@ export default function OverviewPage() {
         ? allEvents.filter((e) => e.tailNumber === historyTail)
         : [],
     [historyTail, allEvents],
+  );
+
+  // Statistics dialog — the live aircraft doc plus every booking and defect
+  // (past and resolved included) on that tail.
+  const statsAircraft = useMemo(
+    () =>
+      statsTail
+        ? (aircraft?.find((a) => a.tailNumber === statsTail) ?? null)
+        : null,
+    [statsTail, aircraft],
+  );
+  const statsBookings = useMemo(
+    () =>
+      statsTail ? allBookings.filter((b) => b.tailNumber === statsTail) : [],
+    [statsTail, allBookings],
+  );
+  const statsDefects = useMemo(
+    () =>
+      statsTail ? allDefects.filter((d) => d.tailNumber === statsTail) : [],
+    [statsTail, allDefects],
   );
 
   const defectFormTailDefects = useMemo(
@@ -1133,6 +1155,11 @@ export default function OverviewPage() {
       readOnly={isViewer}
       onOpenEditLog={() => setHistoryTail(s.aircraft.tailNumber)}
       onUpdateTtaf={() => setTtafTarget(s.aircraft)}
+      onOpenStats={
+        s.aircraft.external
+          ? undefined
+          : () => setStatsTail(s.aircraft.tailNumber)
+      }
       onAddBooking={() => openAddBooking(s.aircraft.tailNumber)}
       onViewBooking={setViewingBooking}
       onGround={() => setGroundingTarget(s.aircraft)}
@@ -1595,6 +1622,12 @@ export default function OverviewPage() {
         events={historyEvents}
         usersByUid={usersByUid}
         onClose={() => setHistoryTail(null)}
+      />
+      <StatisticsDialog
+        aircraft={statsAircraft}
+        bookings={statsBookings}
+        defects={statsDefects}
+        onClose={() => setStatsTail(null)}
       />
       <UpcomingEventsDialog
         open={upcomingOpen}

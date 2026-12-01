@@ -33,13 +33,15 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg max-h-[90vh] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto border border-foreground/40 bg-card p-6 shadow-dialog data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+        "fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg max-h-[90vh] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto border border-foreground/40 bg-card p-6 pr-[max(0px,calc(1.5rem_-_var(--sb-lane,0px)))] shadow-dialog data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         className,
       )}
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center border border-transparent text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground focus:outline-none focus:ring-1 focus:ring-accent">
+      {/* The scrollbar lane is always reserved (index.css), so pull the
+          close button back towards the edge by the same amount. */}
+      <DialogPrimitive.Close className="absolute right-[max(0px,calc(0.75rem_-_var(--sb-lane,0px)))] top-3 inline-flex h-7 w-7 items-center justify-center border border-transparent text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground focus:outline-none focus:ring-1 focus:ring-accent">
         <X className="h-3.5 w-3.5" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>

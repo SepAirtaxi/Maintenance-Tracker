@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import {
   Ban,
+  BarChart3,
   Building2,
   CalendarDays,
   ChevronRight,
@@ -84,6 +85,8 @@ type Props = {
   readOnly?: boolean;
   onOpenEditLog: () => void;
   onUpdateTtaf: () => void;
+  // Flight statistics dialog. Own fleet only — not passed for external.
+  onOpenStats?: () => void;
   onAddBooking: () => void;
   onViewBooking: (booking: Booking) => void;
   onGround: () => void;
@@ -135,6 +138,7 @@ export default function AircraftCard({
   readOnly = false,
   onOpenEditLog,
   onUpdateTtaf,
+  onOpenStats,
   onAddBooking,
   onViewBooking,
   onGround,
@@ -430,6 +434,17 @@ export default function AircraftCard({
                 </span>
               )}
             </div>
+            {onOpenStats && !external && (
+              <button
+                type="button"
+                onClick={onOpenStats}
+                title="Flight statistics — hours per month, landings, hangar days, defects"
+                className="inline-flex items-center gap-1.5 border-l border-foreground/15 px-3 text-[10px] font-bold uppercase tracking-spec text-foreground/80 hover:bg-foreground/[0.06] hover:text-foreground transition-colors"
+              >
+                <BarChart3 className="h-3 w-3" />
+                Stats
+              </button>
+            )}
             {!readOnly && (
               <button
                 type="button"

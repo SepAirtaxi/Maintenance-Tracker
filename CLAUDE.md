@@ -10,6 +10,7 @@ The app uses a custom design system called **"Hangar / Aviation-precision Modern
 - **Hairline borders, not shadows.** Use `border border-foreground/15` (or /10/20/25 etc.) instead of `shadow-sm`. The only intentional elevation is `shadow-dialog` for modal content.
 - **Severity colors come from `sev-*` tokens.** Never use `bg-emerald-50`, `bg-rose-100`, `text-amber-900`, `border-sky-300` etc. — use `bg-sev-green-bg`, `text-sev-red-fg`, `border-sev-yellow-edge`, etc.
 - **Typography:** `font-display` (Saira) for h1's and section labels, `font-sans` (Inter Tight, the default) for UI body, `font-mono` (JetBrains Mono) for tail numbers, dates, TTAF, hours-left, any number that should read like an instrument readout.
+- **Scrollbars never shift layout.** The page always reserves its scrollbar lane (`html { scrollbar-gutter: stable }`), dialogs no longer add Radix's extra body margin, and every `overflow-y-auto` box reserves its lane too (index.css). Dialogs hand the lane back from their right padding via `--sb-lane` / `--scrollbar-w` (set in `main.tsx`) — so **don't override `DialogContent` padding with `p-*`/`px-*`/`pr-*`** unless the dialog never scrolls as a whole, in which case add `scroll-lane-auto` (see `StatementViewerDialog`).
 - **Small-caps eyebrows:** `.label-eyebrow` / `.label-eyebrow-strong` for zone labels; or inline `text-[10px] font-bold uppercase tracking-spec` (= 0.14em letterspacing).
 
 ### Tokens
@@ -76,3 +77,12 @@ Part-145 customer aircraft tracked alongside the own fleet. Same `aircraft` coll
 - **Own-fleet only:** Flightlogger sync (external skipped silently, not counted as excluded), Missing, booking reminders, CAMO deferral-overdue sweep, Next Due, Settings tabs.
 - **Included for active external:** closeout nudge, WOQ→WO reminder, due colouring, Statement dropdown, Calendar.
 - **No grounding / out of production on external cards** — the status chip is replaced by the customer chip (user decision; may be revisited).
+
+## Flight statistics (built 2026-12-01)
+
+"Stats" button in the card's COUNTERS strip (own fleet only; viewers too) → `StatisticsDialog`. No new data is stored — everything is rebuilt on open from the aircraft's `ttaf` audit entries (`fetchCounterHistory` in `services/audit.ts`, landings parsed from the summary text) plus the tail's bookings and defects. Maths in `src/lib/flightStats.ts`.
+
+- **Day crediting:** each TTAF/landings increase is credited to the day *before* the reading (Flightlogger is read at the first app load of the day), unless the previous reading was the same day. Gaps when nobody opens the app land on the day before the next reading.
+- **Months:** `full` (tracked all month, ended) / `partial` (tracking started mid-month) / `in-progress` (current). Average, busiest and quietest use full months only. Landings per month are null if landings tracking began after the month's first counted day.
+- **Chart:** seasonal Jan–Dec with up to 3 calendar years side by side (`--chart-y0/1/2`, one navy hue, newest darkest); part months are outlined bars. Second view: accumulated hours since tracking start. The ledger below is the table view.
+- **No forecasting** — record of what happened only (hours and dates stay separate).
