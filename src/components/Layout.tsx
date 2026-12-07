@@ -12,6 +12,7 @@ import {
   ListTodo,
   LogOut,
   Settings,
+  ShieldCheck,
   Tag,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -131,6 +132,14 @@ const navItems = [
     label: "Tasks",
     code: "07",
     icon: ListTodo,
+    end: false,
+    viewerVisible: false,
+  },
+  {
+    to: "/adsb",
+    label: "AD/SB",
+    code: "08",
+    icon: ShieldCheck,
     end: false,
     viewerVisible: false,
   },

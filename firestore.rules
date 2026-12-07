@@ -99,6 +99,27 @@ service cloud.firestore {
         && resource.data.ownerUid == request.auth.uid;
     }
 
+    // AD/SB Manager (08). Members only, read included.
+    // Library records: one per AD/SB action. Deleting is allowed (the app
+    // only offers it for a record nobody has answered yet).
+    match /adsbItems/{itemId} {
+      allow read, write: if isMember();
+    }
+    // Answers per aircraft / component line. Never deleted — a changed
+    // answer keeps the old one in its own history.
+    match /adsbAssessments/{assessmentId} {
+      allow read, create, update: if isMember();
+      allow delete: if false;
+    }
+    // Component register: airframe details + AD tracking switch per tail,
+    // and the engines / propellers / rotors / appliances.
+    match /fleetRegister/{tailNumber} {
+      allow read, write: if isMember();
+    }
+    match /fleetComponents/{componentId} {
+      allow read, write: if isMember();
+    }
+
     // Singleton-style status docs (e.g. `flightloggerSync` — last-run summary
     // for the Flightlogger TTAF sync). Any signed-in user reads so the top-of-
     // app indicator works for viewers too; only members write.

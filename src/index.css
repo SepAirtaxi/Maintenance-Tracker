@@ -283,6 +283,21 @@
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+
+  /* AD/SB Manager — the disposition list of the aircraft shown in the
+     Aircraft tab (.adsb-print, AdsbPrint) is likewise the only thing on
+     paper while it is mounted. A dialog's print copy wins if one is open. */
+  body:has(> .adsb-print):not(:has(> .stats-print)) > *:not(.adsb-print) {
+    display: none !important;
+  }
+  body:has(> .stats-print) > .adsb-print {
+    display: none !important;
+  }
+  .adsb-print,
+  .adsb-print * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 }
 
 @layer utilities {

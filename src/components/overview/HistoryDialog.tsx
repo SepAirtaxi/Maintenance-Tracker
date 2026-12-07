@@ -44,6 +44,7 @@ const ENTITY_OPTIONS: { value: AuditEntity; label: string }[] = [
   { value: "note", label: "Note" },
   { value: "event", label: "Event" },
   { value: "defect", label: "Defect" },
+  { value: "component", label: "Components" },
 ];
 
 const ACTION_OPTIONS: { value: AuditAction; label: string }[] = [
@@ -59,6 +60,7 @@ const entityLabel: Record<string, string> = {
   note: "Note",
   event: "Event",
   defect: "Defect",
+  component: "Components",
 };
 
 type MonthGroup = {

@@ -87,3 +87,13 @@ Part-145 customer aircraft tracked alongside the own fleet. Same `aircraft` coll
 - **Chart:** seasonal Jan–Dec with up to 3 calendar years side by side (`--chart-y0/1/2`, one navy hue, newest darkest); part months are outlined bars. Second view: accumulated hours since tracking start. The ledger below is the table view.
 - **No forecasting** — record of what happened only (hours and dates stay separate).
 - **Print** (added 2026-12-01): while the dialog is open, a hidden print-only copy (`.stats-print`, a portal straight under `<body>`) renders the same `StatsBody` in the current By month / Accumulated view. On paper it's the only thing shown (index.css), so the Print button and Ctrl+P give the same report. Masthead carries a **Snapshot** date + time, set when printing starts (`beforeprint`). Landscape (global `@page`), ledger starts sheet 2 with its own tail + snapshot caption. Anything added to `StatsBody` prints automatically. Use `print` to hide on-screen-only controls.
+
+## AD/SB Manager (08, round 1 built 2026-12-07)
+
+Multi-session project — **read `docs/adsb-manager.md` first** (decisions, how it works, status, next steps). Keep that file's Status section current at the end of every session that touches the module.
+
+- **Disposition only.** Records whether each AD/SB applies to each tracked aircraft/component and how it stands (N/A + reason · Open · Active in AMP · Complied · Not adopted for SBs). **Never add last-done / next-due tracking** — AMS is the compliance truth (SEP's decision).
+- **One record per action.** Initial / repetitive / terminating actions of one AD are separate records linked as "same AD/SB"; links also cover calls-up (AD → SB), supersedes and related. Logic in `src/adsb/`, services `services/adsb.ts` + `services/fleetRegister.ts`, UI `components/adsb/` + `pages/Adsb*.tsx`.
+- **The system narrows, a person decides.** Matching (type-designation prefix, S/N ranges) only produces lines and suggestions; every answer is a person's, stamped with initials + date, and never deleted (old answers kept in the answer's history; a newer record revision → "Re-assess").
+- **Component ADs belong to the component** (answers keyed to the component record), so swaps carry them. The component register in this module replaces SEP's Excel fleet sheet (Download fleet sheet keeps the original columns). MSN/components live here only — the rest of the app keeps the minimal aircraft record.
+- **Pistons only**, switched on one tail at a time (pilot OY-CDJ). Turboprops are in CAMP: their tracking switch is disabled. External aircraft are out.

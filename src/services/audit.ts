@@ -25,7 +25,10 @@ export type AuditEntity =
   | "note"
   | "event"
   | "defect"
-  | "statement";
+  | "statement"
+  // Component register (AD/SB Manager): airframe details, engines,
+  // propellers, rotors, appliances, and the AD tracking switch.
+  | "component";
 
 export type AuditLogEntry = {
   id: string;

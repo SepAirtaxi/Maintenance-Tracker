@@ -10,6 +10,8 @@ import LabelsPage from "@/pages/LabelsPage";
 import NextDuePage from "@/pages/NextDuePage";
 import ProjectsPage from "@/pages/ProjectsPage";
 import TasksPage from "@/pages/TasksPage";
+import AdsbPage from "@/pages/AdsbPage";
+import AdsbItemPage from "@/pages/AdsbItemPage";
 import LoginPage from "@/pages/LoginPage";
 import ProfilePage from "@/pages/ProfilePage";
 import PresenterPage from "@/pages/PresenterPage";
@@ -83,6 +85,22 @@ export default function App() {
             element={
               <ProtectedRoute membersOnly>
                 <TasksPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/adsb"
+            element={
+              <ProtectedRoute membersOnly>
+                <AdsbPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/adsb/item/:id"
+            element={
+              <ProtectedRoute membersOnly>
+                <AdsbItemPage />
               </ProtectedRoute>
             }
           />
