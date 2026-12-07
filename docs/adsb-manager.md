@@ -6,6 +6,12 @@ Newest status at the top of "Status"; decisions are kept with their dates.
 
 ## Status
 
+- **2026-12-07 (end of day) — SEP: "the UI looks good for now."** Rounds
+  1–3 below are accepted as the current format. **Next session (SEP opens
+  it with further work):** check SEP re-imported the rebuilt
+  `temp/oy_cdj_import.xlsx` (40 "Adds details" rows → TTAF on engine /
+  appliance answers), then SEP's new points; after that the seeding
+  follow-ups (15 lines under investigation, generalise the builder).
 - **2026-12-07 (round 3, SEP's notes after the first print) — built,
   typecheck + production build pass, not yet clicked through.**
   1. **Work order / date / TTAF on Complied answers** (decision 18): Answer
