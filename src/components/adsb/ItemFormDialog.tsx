@@ -19,7 +19,6 @@ import {
   CATEGORIES,
   CATEGORY_LABEL,
   ITEM_STATUS_LABEL,
-  itemName,
 } from "@/adsb/labels";
 import { LINK_CHOICES, partSiblings, type LinkChoice } from "@/adsb/links";
 import { computeLines, normaliseDesignation, parseSerialRanges } from "@/adsb/matching";
@@ -27,6 +26,7 @@ import type { AdsbItem, AdsbKind, ItemStatus, TargetCategory } from "@/adsb/type
 import { createItem, deleteItem, updateItem, type ItemInput } from "@/services/adsb";
 import type { AdsbData } from "./useAdsbData";
 import { ErrorNote, Field, Section, Segmented, Select, TextArea } from "./formKit";
+import { ItemRef } from "./IdBox";
 
 export type CreateLink = { choice: LinkChoice; other: AdsbItem };
 
@@ -239,7 +239,13 @@ export default function ItemFormDialog({
         <form onSubmit={onSubmit} className="space-y-6">
           <DialogHeader>
             <DialogTitle>
-              {isEdit ? `Edit ${itemName(item!)}` : `New ${f.kind}`}
+              {isEdit ? (
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  Edit <ItemRef item={item!} size="md" />
+                </span>
+              ) : (
+                `New ${f.kind}`
+              )}
             </DialogTitle>
             <DialogDescription>
               One record per action. An AD with initial, repetitive and terminating actions is
@@ -252,7 +258,7 @@ export default function ItemFormDialog({
               <Link2 className="h-3.5 w-3.5 shrink-0" />
               <span>
                 The new record <b>{linkLabel}</b>{" "}
-                <span className="font-mono font-bold">{itemName(createLink.other)}</span>
+                <ItemRef item={createLink.other} size="xs" />
               </span>
             </p>
           )}
@@ -580,7 +586,12 @@ export default function ItemFormDialog({
               </span>
               <span>
                 Copy the shared details (number, revision, dates, subject, status, applicability) to the
-                linked parts: {siblings.map((s) => itemName(s)).join(", ")}.
+                linked parts:{" "}
+                <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 align-middle">
+                  {siblings.map((s) => (
+                    <ItemRef key={s.id} item={s} size="xs" />
+                  ))}
+                </span>
               </span>
             </button>
           )}

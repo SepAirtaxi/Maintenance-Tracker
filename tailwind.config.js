@@ -75,6 +75,20 @@ export default {
           edge: "hsl(var(--ext-edge))",
           fg: "hsl(var(--ext-fg))",
         },
+        ad: {
+          fill: "hsl(var(--ad-fill))",
+          "fill-foreground": "hsl(var(--ad-fill-foreground))",
+          bg: "hsl(var(--ad-bg))",
+          edge: "hsl(var(--ad-edge))",
+          fg: "hsl(var(--ad-fg))",
+        },
+        sb: {
+          fill: "hsl(var(--sb-fill))",
+          "fill-foreground": "hsl(var(--sb-fill-foreground))",
+          bg: "hsl(var(--sb-bg))",
+          edge: "hsl(var(--sb-edge))",
+          fg: "hsl(var(--sb-fg))",
+        },
         axis: {
           "hours-fg": "hsl(var(--axis-hours-fg))",
           "hours-bg": "hsl(var(--axis-hours-bg))",

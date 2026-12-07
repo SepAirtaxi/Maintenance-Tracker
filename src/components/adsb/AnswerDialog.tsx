@@ -17,7 +17,6 @@ import {
   ANSWER_LABEL,
   NA_REASONS,
   NA_REASON_LABEL,
-  itemName,
 } from "@/adsb/labels";
 import { partSiblings } from "@/adsb/links";
 import type { AnswerStatus, NaReason } from "@/adsb/types";
@@ -25,6 +24,7 @@ import { saveAnswers, type AnswerTarget } from "@/services/adsb";
 import type { AdsbData, LineView } from "./useAdsbData";
 import { ErrorNote, Field, Select, TextArea } from "./formKit";
 import { STATE_TONE } from "./StatusChip";
+import { ActionTag, IdBox, ItemRef } from "./IdBox";
 
 type Props = {
   lines: LineView[]; // empty = closed
@@ -121,7 +121,7 @@ export default function AnswerDialog({ lines, data, onClose }: Props) {
           <DialogHeader>
             <DialogTitle>
               {oneItem ? (
-                <span className="font-mono text-base font-bold">{itemName(oneItem)}</span>
+                <span className="inline-flex flex-wrap items-center gap-2"><IdBox item={oneItem} size="md" /><ActionTag item={oneItem} /></span>
               ) : (
                 `Answer ${lines.length} lines`
               )}
@@ -305,8 +305,12 @@ export default function AnswerDialog({ lines, data, onClose }: Props) {
               </span>
               <span>
                 Also answer <b>Not applicable</b> on the linked parts of this {oneItem?.kind} for the same
-                aircraft/component ({siblings.map((s) => itemName(s)).join(", ")} —{" "}
-                {siblingLines.length} line{siblingLines.length === 1 ? "" : "s"}).
+                aircraft/component — {siblingLines.length} line{siblingLines.length === 1 ? "" : "s"}:{" "}
+                <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 align-middle">
+                  {siblings.map((s) => (
+                    <ItemRef key={s.id} item={s} size="xs" />
+                  ))}
+                </span>
               </span>
             </button>
           )}

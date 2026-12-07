@@ -2,12 +2,13 @@ import { Link } from "react-router-dom";
 import { Check, CornerDownRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format";
-import { itemName, NA_REASON_LABEL } from "@/adsb/labels";
+import { NA_REASON_LABEL } from "@/adsb/labels";
 import { lineHints } from "@/adsb/hints";
 import type { SerialCheck } from "@/adsb/matching";
 import type { AdsbData, LineView } from "./useAdsbData";
 import { StatusChip } from "./StatusChip";
 import { ComponentKindIcon } from "./icons";
+import { ActionTag, IdBox } from "./IdBox";
 
 // One table for AD/SB lines, used on the record page (one record, many
 // aircraft), the aircraft view (one aircraft, many records) and the review
@@ -136,13 +137,17 @@ export default function LinesTable({
                 )}
                 {showItem && (
                   <td className="px-2 py-2">
-                    <Link
-                      to={`/adsb/item/${l.item.id}`}
-                      className="font-mono text-[12px] font-bold hover:underline"
-                    >
-                      {itemName(l.item)}
-                    </Link>
-                    <div className="text-[12px] leading-snug text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <Link
+                        to={`/adsb/item/${l.item.id}`}
+                        title="Open the record"
+                        className="transition-opacity hover:opacity-80"
+                      >
+                        <IdBox item={l.item} />
+                      </Link>
+                      <ActionTag item={l.item} />
+                    </div>
+                    <div className="mt-0.5 text-[12px] leading-snug text-muted-foreground">
                       {l.item.subject}
                       {l.item.timing && <span className="font-mono"> · {l.item.timing}</span>}
                     </div>
@@ -180,9 +185,14 @@ export default function LinesTable({
                 <td className="px-2 py-2 text-[12px] leading-snug">
                   {noteText || <span className="text-muted-foreground">—</span>}
                   {hints.map((h) => (
-                    <div key={h} className="mt-0.5 flex items-start gap-1 text-[11px] text-muted-foreground">
-                      <CornerDownRight className="mt-0.5 h-3 w-3 shrink-0" />
-                      {h}
+                    <div
+                      key={`${h.lead}-${h.item.id}`}
+                      className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground"
+                    >
+                      <CornerDownRight className="h-3 w-3 shrink-0" />
+                      {h.lead}
+                      <IdBox item={h.item} size="xs" />
+                      <ActionTag item={h.item} className="text-[9px] text-muted-foreground" />— {h.tail}
                     </div>
                   ))}
                 </td>

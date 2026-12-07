@@ -6,14 +6,11 @@ import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format";
 import { isoToDmy } from "@/lib/dmy";
 import {
-  ACTION_TYPE_LABEL,
   AUTHORITIES,
   CATEGORY_LABEL,
   ITEM_STATUS_LABEL,
   NA_REASON_LABEL,
   ANSWER_LABEL,
-  itemName,
-  itemNumber,
 } from "@/adsb/labels";
 import { resolveLinks, type ResolvedLink } from "@/adsb/links";
 import { lineState, parseSerialRanges } from "@/adsb/matching";
@@ -27,6 +24,7 @@ import ItemFormDialog, { itemToInput, type CreateLink } from "@/components/adsb/
 import { BulkBar } from "@/components/adsb/AircraftPanel";
 import { StatusChip, StateTally } from "@/components/adsb/StatusChip";
 import { ComponentKindIcon } from "@/components/adsb/icons";
+import { ActionTag, CategoryMark, IdBox } from "@/components/adsb/IdBox";
 import { ErrorNote, ZoneLabel } from "@/components/adsb/formKit";
 
 type FormState = { item: AdsbItem | null; prefill: ItemInput | null; link: CreateLink | null };
@@ -136,29 +134,19 @@ export default function AdsbItemPage() {
 
       {/* Masthead */}
       <div className={cn("flex items-stretch border border-foreground/20 bg-card", item.status !== "in-force" && "opacity-80")}>
-        <div
-          className={cn(
-            "flex w-20 shrink-0 items-center justify-center font-mono text-2xl font-bold",
-            item.kind === "AD" ? "tail-stamp" : "border-r border-primary/40 text-primary",
-          )}
-        >
-          {item.kind}
-        </div>
-        <div className="min-w-0 flex-1 space-y-1 px-4 py-3">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="font-mono text-lg font-bold">{itemNumber(item).replace(/^(AD|SB) /, "")}</span>
-            <span className="border border-foreground/25 px-1.5 text-[10px] font-bold uppercase tracking-spec">
-              {ACTION_TYPE_LABEL[item.actionType]}
-              {item.part && <span className="ml-1 font-mono normal-case tracking-normal">{item.part}</span>}
-            </span>
+        <div className="min-w-0 flex-1 space-y-1.5 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <IdBox item={item} size="lg" />
+            <ActionTag item={item} className="text-[11px]" />
             <span
               className={cn(
-                "px-1.5 text-[10px] font-bold uppercase tracking-spec",
+                "px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none tracking-spec",
                 item.status === "in-force" ? "bg-primary/[0.08] text-primary" : "bg-muted text-muted-foreground",
               )}
             >
               {ITEM_STATUS_LABEL[item.status]}
             </span>
+            <CategoryMark category={item.category} />
           </div>
           <h1 className="font-display text-xl font-medium leading-tight tracking-tight">{item.subject}</h1>
           <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[12px] text-muted-foreground">
@@ -392,8 +380,13 @@ function LinkRow({
     <li className="group flex items-start gap-2 border border-foreground/10 px-2 py-1.5">
       <div className="min-w-0 flex-1">
         <div className="label-eyebrow">{l.label}</div>
-        <Link to={`/adsb/item/${l.other.id}`} className="font-mono text-[12px] font-bold hover:underline">
-          {itemName(l.other)}
+        <Link
+          to={`/adsb/item/${l.other.id}`}
+          title="Open the record"
+          className="mt-0.5 inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 transition-opacity hover:opacity-80"
+        >
+          <IdBox item={l.other} size="xs" />
+          <ActionTag item={l.other} />
         </Link>
         {l.other.status !== "in-force" && (
           <span className="ml-1.5 text-[9px] font-bold uppercase tracking-spec text-muted-foreground">

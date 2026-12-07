@@ -168,7 +168,7 @@ export default function AdsbPage() {
       {data.loading ? (
         <p className="text-sm text-muted-foreground">Loading AD/SB data…</p>
       ) : view === "library" ? (
-        <LibraryList data={data} onNew={openNew} />
+        <LibraryList data={data} onNew={openNew} onAnswer={setAnswering} />
       ) : view === "review" ? (
         <ReviewList data={data} onAnswer={setAnswering} />
       ) : (

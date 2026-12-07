@@ -369,6 +369,19 @@ export function needsAttention(state: LineState): boolean {
   return state === "not-assessed" || state === "reassess" || state === "open";
 }
 
+// A one-time record that is done wherever it applies: every line answered
+// Complied or Not applicable, at least one Complied. Kept on record, but the
+// "Hide complied one-time" switch can fold it away. For a single line (the
+// aircraft view) that is simply a one-time record answered Complied.
+export function isCompliedOnce(item: AdsbItem, states: LineState[]): boolean {
+  return (
+    item.actionType === "one-time" &&
+    states.length > 0 &&
+    states.every((s) => s === "complied" || s === "na") &&
+    states.some((s) => s === "complied")
+  );
+}
+
 // Natural sort for AD/SB numbers and anything with embedded numbers.
 export function naturalCompare(a: string, b: string): number {
   return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });

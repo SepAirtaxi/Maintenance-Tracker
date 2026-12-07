@@ -11,11 +11,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { itemName, ITEM_STATUS_LABEL } from "@/adsb/labels";
+import { ITEM_STATUS_LABEL } from "@/adsb/labels";
 import { LINK_CHOICES, type LinkChoice } from "@/adsb/links";
 import type { AdsbItem } from "@/adsb/types";
 import { addLink } from "@/services/adsb";
 import { ErrorNote, Field, Select } from "./formKit";
+import { ItemRef } from "./IdBox";
 
 type Props = {
   item: AdsbItem | null; // null = closed
@@ -72,12 +73,8 @@ export default function LinkDialog({ item, items, onClose }: Props) {
     }
   };
 
-  const supersedeNote =
-    choice === "supersedes" && other
-      ? `${itemName(other)} will be marked superseded.`
-      : choice === "supersededBy" && item
-        ? `${itemName(item)} will be marked superseded.`
-        : null;
+  const supersededItem =
+    choice === "supersedes" ? other : choice === "supersededBy" ? item : null;
 
   return (
     <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
@@ -93,7 +90,7 @@ export default function LinkDialog({ item, items, onClose }: Props) {
 
           <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 text-sm">
             <span className="label-eyebrow">This</span>
-            <span className="font-mono text-[13px] font-bold">{item ? itemName(item) : ""}</span>
+            <span>{item && <ItemRef item={item} />}</span>
             <span className="label-eyebrow">Relation</span>
             <Select value={choice} onChange={(e) => setChoice(e.target.value as LinkChoice)}>
               {LINK_CHOICES.map((c) => (
@@ -103,8 +100,8 @@ export default function LinkDialog({ item, items, onClose }: Props) {
               ))}
             </Select>
             <span className="label-eyebrow">That</span>
-            <span className="font-mono text-[13px] font-bold">
-              {other ? itemName(other) : <span className="font-sans font-normal italic text-muted-foreground">pick below</span>}
+            <span>
+              {other ? <ItemRef item={other} /> : <span className="italic text-muted-foreground">pick below</span>}
             </span>
           </div>
 
@@ -124,11 +121,13 @@ export default function LinkDialog({ item, items, onClose }: Props) {
                   type="button"
                   onClick={() => setOtherId(o.id)}
                   className={cn(
-                    "flex w-full items-baseline gap-3 border-b border-foreground/10 px-3 py-1.5 text-left last:border-b-0",
-                    otherId === o.id ? "bg-foreground text-background" : "hover:bg-foreground/[0.04]",
+                    "flex w-full items-center gap-3 border-b border-foreground/10 px-3 py-1.5 text-left last:border-b-0",
+                    otherId === o.id
+                      ? "bg-accent/[0.16] shadow-[inset_3px_0_0_hsl(var(--accent))]"
+                      : "hover:bg-foreground/[0.04]",
                   )}
                 >
-                  <span className="shrink-0 font-mono text-[12px] font-bold">{itemName(o)}</span>
+                  <ItemRef item={o} size="xs" className="shrink-0" />
                   <span className="truncate text-[12px] opacity-80">{o.subject}</span>
                   {o.status !== "in-force" && (
                     <span className="ml-auto shrink-0 text-[10px] uppercase tracking-spec opacity-70">
@@ -140,7 +139,11 @@ export default function LinkDialog({ item, items, onClose }: Props) {
             )}
           </div>
 
-          {supersedeNote && <p className="text-[12px] text-muted-foreground">{supersedeNote}</p>}
+          {supersededItem && (
+            <p className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
+              <ItemRef item={supersededItem} size="xs" /> will be marked superseded.
+            </p>
+          )}
           <ErrorNote>{error}</ErrorNote>
 
           <DialogFooter>

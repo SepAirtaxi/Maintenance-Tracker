@@ -1,5 +1,5 @@
 import type { SVGProps } from "react";
-import type { ComponentKind } from "@/adsb/types";
+import type { ActionType, ComponentKind } from "@/adsb/types";
 
 // Hairline component icons — drawn in the app's technical-drawing manner
 // (square ends, 1.25 stroke, no fills) rather than taken from the rounded
@@ -78,6 +78,54 @@ export function ComponentKindIcon({ kind, ...p }: P & { kind: ComponentKind | "a
       return <AirframeIcon {...p} />;
     default:
       return <ApplianceIcon {...p} />;
+  }
+}
+
+// ── Action-type glyphs ───────────────────────────────────────────────────
+// Small marks for how a record's action runs: once, starts, repeats, ends a
+// repeat, follows a finding. Same hairline manner, on a 16-unit grid.
+
+const glyph = { ...base, viewBox: "0 0 16 16", strokeWidth: 1.5 };
+
+export function ActionTypeIcon({ type, ...p }: P & { type: ActionType }) {
+  switch (type) {
+    case "one-time":
+      return (
+        <svg {...glyph} {...p}>
+          <rect x="5" y="5" width="6" height="6" fill="currentColor" />
+        </svg>
+      );
+    case "initial":
+      return (
+        <svg {...glyph} {...p}>
+          <path d="M3 3v10M6 8h7M10.5 5.5 13 8l-2.5 2.5" />
+        </svg>
+      );
+    case "repetitive":
+      return (
+        <svg {...glyph} {...p}>
+          <path d="M2.5 6h10M10 3.5 12.5 6 10 8.5M13.5 10h-10M6 7.5 3.5 10 6 12.5" />
+        </svg>
+      );
+    case "terminating":
+      return (
+        <svg {...glyph} {...p}>
+          <path d="M3 8h7M7.5 5.5 10 8l-2.5 2.5M13 3v10" />
+        </svg>
+      );
+    case "on-findings":
+      return (
+        <svg {...glyph} {...p}>
+          <rect x="2.5" y="2.5" width="7" height="7" />
+          <path d="M9.5 9.5 13.5 13.5" />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...glyph} {...p}>
+          <path d="M3 8h1M7.5 8h1M12 8h1" />
+        </svg>
+      );
   }
 }
 

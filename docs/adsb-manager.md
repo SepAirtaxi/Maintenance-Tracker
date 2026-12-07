@@ -6,6 +6,32 @@ Newest status at the top of "Status"; decisions are kept with their dates.
 
 ## Status
 
+- **2026-12-07 (UI round, SEP's first three UI notes) — built, typecheck +
+  production build pass, not yet clicked through in a browser.**
+  1. **Hide complied one-time** — switch on the Library and the Aircraft
+     view (one shared setting, on by default, remembered in the browser).
+     Library: a one-time record folds away when every line is Complied or
+     N/A with at least one Complied (`isCompliedOnce` in `matching.ts`);
+     Aircraft view: each one-time line answered Complied. Records N/A
+     everywhere stay visible (SEP only asked for complied — offer to
+     include). The printed list always carries everything. Library also
+     got an **action-type filter** (only the types present).
+  2. **ID box** — `IdBox` (solid AD/SB block · number · revision cell) in
+     `components/adsb/IdBox.tsx`, with `ActionTag`, `CategoryMark`,
+     `ItemRef`. Colours `--ad-*` (emerald) / `--sb-*` (cobalt) in
+     `index.css`, chosen clear of the complied mint and the navy tail stamp.
+     Used everywhere a record is named on screen; **not** in the printed
+     list (colours don't reliably print) or the import preview (shows the
+     sheet's own record names).
+  3. **Library as a tile grid** — one tile per record (ID box, issuer,
+     written-against, subject ×2 lines, action type, a chip per line),
+     sectioned ADs / SBs, parts of one AD side by side. Click → quick-look
+     dialog (`RecordPeekDialog`: action, applicability, links — click to
+     hop —, fleet lines with Answer, "Open record"). Library filters are
+     kept for the tab's session. The Aircraft view is still a table —
+     tiles there only if SEP asks.
+  **Next session:** SEP's feedback on this round, then the seeding
+  follow-ups below.
 - **2026-12-07 (seeding session, part 3) — SEP answered the questions;
   `temp/oy_cdj_import.xlsx` is ready to import.** 303 records + 183 answers
   for OY-CDJ (159 Complied · 13 Active in AMP · 11 N/A). SEP's replies: 1
@@ -222,8 +248,9 @@ the current record) and "Link existing". Editing a record can copy the shared
 details (number, revision, dates, subject, status, applicability) to its
 linked parts.
 
-**Screens**: Library (grouped per AD/SB number, one row per action with a
-fleet strip of tail chips coloured by answer) · Aircraft (picker: tracked /
+**Screens**: Library (tile grid, one tile per action, ADs / SBs sections,
+tail chips coloured by answer; click → quick-look dialog — see Status,
+UI round) · Aircraft (picker: tracked /
 not tracked / not installed; masthead with tracking switch and Print list;
 configuration board — plan-view drawing with numbered markers, engine /
 propeller / rotor tiles at #1 LH / #2 RH, appliance tiles; the aircraft's

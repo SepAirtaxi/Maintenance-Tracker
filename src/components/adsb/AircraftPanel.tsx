@@ -4,7 +4,7 @@ import { Pencil, Printer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { classifyEngineType } from "@/lib/tails";
-import { compareComponents, naturalCompare, type LineState } from "@/adsb/matching";
+import { compareComponents, isCompliedOnce, naturalCompare, type LineState } from "@/adsb/matching";
 import type { FleetComponent } from "@/adsb/types";
 import { setAdTracking } from "@/services/fleetRegister";
 import type { AdsbData, LineView } from "./useAdsbData";
@@ -16,6 +16,7 @@ import AdsbPrint from "./AdsbPrint";
 import { StateTally } from "./StatusChip";
 import { ComponentKindIcon } from "./icons";
 import { ErrorNote, ZoneLabel } from "./formKit";
+import { useHideCompliedOnce } from "./useStoredState";
 
 export type LineGroup = {
   key: string;
@@ -80,6 +81,7 @@ export default function AircraftPanel({ tail, data, onAnswer }: Props) {
     preset: ComponentPreset | null;
   } | null>(null);
   const [showInactive, setShowInactive] = useState(false);
+  const [hideDone, setHideDone] = useHideCompliedOnce();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,7 +103,21 @@ export default function AircraftPanel({ tail, data, onAnswer }: Props) {
     () => data.components.filter((c) => c.aircraftId === tail).sort(compareComponents),
     [data.components, tail],
   );
-  const groups = useMemo(() => groupLinesForTail(tail, data, showInactive), [tail, data, showInactive]);
+  const rawGroups = useMemo(() => groupLinesForTail(tail, data, showInactive), [tail, data, showInactive]);
+  // One-time records answered Complied fold away when the switch is on
+  // (shared with the Library); the printed list always carries them.
+  const doneCount = useMemo(
+    () => rawGroups.reduce((n, g) => n + g.lines.filter((l) => isCompliedOnce(l.item, [l.state])).length, 0),
+    [rawGroups],
+  );
+  const groups = useMemo(
+    () =>
+      rawGroups.map((g) => {
+        const lines = hideDone ? g.lines.filter((l) => !isCompliedOnce(l.item, [l.state])) : g.lines;
+        return { ...g, lines, hidden: g.lines.length - lines.length };
+      }),
+    [rawGroups, hideDone],
+  );
   const printGroups = useMemo(() => groupLinesForTail(tail, data, false), [tail, data]);
   const allLines = groups.flatMap((g) => g.lines);
 
@@ -235,6 +251,15 @@ export default function AircraftPanel({ tail, data, onAnswer }: Props) {
                 <StateTally states={printGroups.flatMap((g) => g.lines.map((l) => l.state))} />
                 <button
                   type="button"
+                  onClick={() => setHideDone((v) => !v)}
+                  title="One-time ADs/SBs answered Complied — kept on record and in the printed list"
+                  className="text-[10px] font-semibold uppercase tracking-spec text-muted-foreground hover:text-foreground"
+                >
+                  {hideDone ? "Show" : "Hide"} complied one-time{" "}
+                  <span className="font-mono text-[9px] opacity-70">{doneCount}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setShowInactive((v) => !v)}
                   className="text-[10px] font-semibold uppercase tracking-spec text-muted-foreground hover:text-foreground"
                 >
@@ -261,10 +286,16 @@ export default function AircraftPanel({ tail, data, onAnswer }: Props) {
                   <ComponentKindIcon kind={g.kind === "fitted" ? "appliance" : g.kind} className="h-4 w-4" />
                   <span className="text-[12px] font-bold uppercase tracking-spec">{g.title}</span>
                   <span className="truncate font-mono text-[11px] text-muted-foreground">{g.detail}</span>
+                  {g.hidden > 0 && (
+                    <span className="ml-auto shrink-0 whitespace-nowrap text-[10px] text-muted-foreground">
+                      {g.hidden} complied one-time hidden
+                    </span>
+                  )}
                 </div>
                 <LinesTable
                   lines={g.lines}
                   data={data}
+                  empty="All complied one-time — hidden."
                   showItem
                   selected={selected}
                   onSelectedChange={setSelected}

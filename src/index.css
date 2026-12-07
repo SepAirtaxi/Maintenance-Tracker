@@ -71,6 +71,24 @@
     --ext-edge: 266 32% 64%;
     --ext-fg: 266 42% 30%;
 
+    /* AD/SB identity (AD/SB Manager) — which KIND of document a number is,
+       never how it stands, so the ID box reads apart from the answer chips:
+       AD = emerald (the authority's), SB = cobalt (the maker's). Both sit
+       clear of the complied mint (sev-green) and the navy tail stamp / AMP
+       ink by hue and brightness, and the solid kind block is a form no
+       answer chip uses. `fill` is the solid AD/SB block, `bg` the wash
+       behind the number, `edge` the box rule, `fg` the number's ink. */
+    --ad-fill: 158 62% 25%;
+    --ad-fill-foreground: 0 0% 100%;
+    --ad-bg: 156 40% 95%;
+    --ad-edge: 158 42% 46%;
+    --ad-fg: 158 66% 19%;
+    --sb-fill: 211 80% 43%;
+    --sb-fill-foreground: 0 0% 100%;
+    --sb-bg: 210 90% 96%;
+    --sb-edge: 211 62% 62%;
+    --sb-fg: 211 78% 30%;
+
     /* Statistics charts — one navy hue stepped light→dark for calendar years
        (an ordered series): y0 = the newest year, darkest, y1/y2 = the years
        before it. Validated as an ordinal ramp on the white card surface. */
