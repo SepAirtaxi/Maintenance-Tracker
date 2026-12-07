@@ -56,6 +56,7 @@ export const AUTHORITIES: { value: AdAuthority; label: string }[] = [
   { value: "DGAC", label: "DGAC France (pre-2003)" },
   { value: "ENAC", label: "ENAC/RAI Italy (pre-2003)" },
   { value: "LBA", label: "LBA Germany (pre-2003)" },
+  { value: "SLV", label: "SLV Denmark (pre-2003)" },
   { value: "CAA", label: "UK CAA" },
   { value: "Other", label: "Other" },
 ];

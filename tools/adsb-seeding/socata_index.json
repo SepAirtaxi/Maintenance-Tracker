@@ -1,0 +1,3233 @@
+[
+ {
+  "ref": "PM10-020-E0",
+  "ata": "0",
+  "title": "Pilot's information manual TB20 E0 - not authorised for operation",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [
+   "TB 20"
+  ],
+  "date": "2012-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8820"
+ },
+ {
+  "ref": "PM10-200",
+  "ata": "0",
+  "title": "Pilot's information manual tb200 - not authorised for operation",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [
+   "TB 200"
+  ],
+  "date": "2012-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8721"
+ },
+ {
+  "ref": "PM10-021",
+  "ata": "0",
+  "title": "Pilot's information manual tb2128v - not authorised for operation",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [
+   "TB 21"
+  ],
+  "date": "2012-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8720"
+ },
+ {
+  "ref": "PM10-020-E2",
+  "ata": "0",
+  "title": "Pilot's information manual tb20 28v - not authorised for operation",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [
+   "TB 20"
+  ],
+  "date": "2012-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8719"
+ },
+ {
+  "ref": "PM10-010",
+  "ata": "0",
+  "title": "Pilot's information manual tb10 28v - not authorised for operation",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [
+   "TB 10"
+  ],
+  "date": "2003-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8718"
+ },
+ {
+  "ref": "PM10-009",
+  "ata": "0",
+  "title": "Pilot's information manual tb09 28v with MOD.139 - not authorised for operation",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [
+   "TB 9"
+  ],
+  "date": "2000-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8717"
+ },
+ {
+  "ref": "PM10-009-E3",
+  "ata": "0",
+  "title": "Pilot's information manual tb09 28v - not authorised for operation",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [
+   "TB 9"
+  ],
+  "date": "1997-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8870"
+ },
+ {
+  "ref": "PM10-020-E4",
+  "ata": "0",
+  "title": "PM10-020-E4",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [
+   "TB 20"
+  ],
+  "date": "1990-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8911"
+ },
+ {
+  "ref": "BS10-158-28",
+  "ata": "28",
+  "title": "Application of improved protective sealant on fuel gauges",
+  "ad_easa_dgac": "N/A",
+  "ad_faa": "N/A",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2023-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8922"
+ },
+ {
+  "ref": "BS10-157-32",
+  "ata": "32",
+  "title": "Main landing gear locking",
+  "ad_easa_dgac": "N/A",
+  "ad_faa": "N/A",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2022-05",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8912"
+ },
+ {
+  "ref": "BS10-154-32",
+  "ata": "32",
+  "title": "Main landing gear leg cracks",
+  "ad_easa_dgac": "2019-0274",
+  "ad_faa": "2021-24-16",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2019-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8864"
+ },
+ {
+  "ref": "BS10-155-55",
+  "ata": "55",
+  "title": "STRUCTURE RUDDER WEIGHT ATTACHMENT",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "2019-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8871"
+ },
+ {
+  "ref": "BS10-156-71",
+  "ata": "71",
+  "title": "Air inlet carburator",
+  "ad_easa_dgac": "N/A",
+  "ad_faa": "N/A",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "2019-05",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8861"
+ },
+ {
+  "ref": "BS10-153-61",
+  "ata": "61",
+  "title": "Reinforced spinner",
+  "ad_easa_dgac": "NA",
+  "ad_faa": "NA",
+  "level": "Recommended",
+  "models": [
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2018-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8853"
+ },
+ {
+  "ref": "BS10-068-61-R02",
+  "ata": "61",
+  "title": "Reinforced spinner for deiced propeller",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2018-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8376"
+ },
+ {
+  "ref": "BS10-081-57-R03",
+  "ata": "57",
+  "title": "Wing front attachments",
+  "ad_easa_dgac": "EU 2018-0030 R1",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "2017-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8389"
+ },
+ {
+  "ref": "BS10-152-55-R01",
+  "ata": "55",
+  "title": "Horizontal stabilizer internal structure",
+  "ad_easa_dgac": "2015-0130",
+  "ad_faa": "2015-24-03",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2015-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8788"
+ },
+ {
+  "ref": "BS10-109-00-R14",
+  "ata": "0",
+  "title": "Technical documentation",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2009-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8417"
+ },
+ {
+  "ref": "BS10-150-71",
+  "ata": "71",
+  "title": "Tightening check of pins attaching engine silent-blocks",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "2006-05",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8454"
+ },
+ {
+  "ref": "BS10-148-57",
+  "ata": "57",
+  "title": "Spar repair following wheel fairing screw impact",
+  "ad_easa_dgac": "EASA AD 2006-0123",
+  "ad_faa": "2007-02-04",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2005-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8453"
+ },
+ {
+  "ref": "BS10-080-57-R04",
+  "ata": "57",
+  "title": "Hinged strut attachment bearings (fittings) on main landing gears",
+  "ad_easa_dgac": "F-1994-266 R3",
+  "ad_faa": "1998-18-13",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2005-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8388"
+ },
+ {
+  "ref": "BS10-143-05-R01",
+  "ata": "5",
+  "title": "Estimated service life increase",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2005-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8449"
+ },
+ {
+  "ref": "BS10-146-32",
+  "ata": "32",
+  "title": "Safety pin of landing gear electrohydraulic generator distribution plate",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2004-11",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8452"
+ },
+ {
+  "ref": "BS10-145-32",
+  "ata": "32",
+  "title": "Inspection of nose landing gear door play.",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2004-07",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8451"
+ },
+ {
+  "ref": "BS10-144-56",
+  "ata": "56",
+  "title": "Windshield inspection on tb21 aircraft",
+  "ad_easa_dgac": "F-2004-148",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 21"
+  ],
+  "date": "2004-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8450"
+ },
+ {
+  "ref": "BS10-141-34",
+  "ata": "34",
+  "title": "To authorize use of \"sid/star\" and gps non precision approach",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2004-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8447"
+ },
+ {
+  "ref": "BS10-142-25",
+  "ata": "25",
+  "title": "Fronts seats",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2004-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8448"
+ },
+ {
+  "ref": "BS10-140-27",
+  "ata": "27",
+  "title": "Replacement of pitch control and aileron control gimbal joints",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2004-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8446"
+ },
+ {
+  "ref": "BS10-130-27-R02",
+  "ata": "27",
+  "title": "Pitch control and aileron control gimbal joints",
+  "ad_easa_dgac": "F-2003-368 (A) R2",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2004-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8437"
+ },
+ {
+  "ref": "BS10-139-32",
+  "ata": "32",
+  "title": "Main landing gear hinged strut",
+  "ad_easa_dgac": "F-2003-390(A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2003-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8445"
+ },
+ {
+  "ref": "BS10-138-32",
+  "ata": "32",
+  "title": "Nose gear fork",
+  "ad_easa_dgac": "F-2003-285(A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "2003-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8444"
+ },
+ {
+  "ref": "BS10-136-34",
+  "ata": "34",
+  "title": "Overlay stormscope function in multi-function display",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2003-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8442"
+ },
+ {
+  "ref": "BS10-135-27",
+  "ata": "27",
+  "title": "Pitch trim actuatorcheck and repair",
+  "ad_easa_dgac": "F-2003-286(A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2003-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8441"
+ },
+ {
+  "ref": "BS10-137-22",
+  "ata": "22",
+  "title": "Improvement of autopilot roll channel",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2003-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8443"
+ },
+ {
+  "ref": "BS10-127-78",
+  "ata": "78",
+  "title": "Change of exhaust pipe support",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 21"
+  ],
+  "date": "2002-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8434"
+ },
+ {
+  "ref": "BS10-134-28",
+  "ata": "28",
+  "title": "Fuel low level",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2002-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8440"
+ },
+ {
+  "ref": "BS10-133-32",
+  "ata": "32",
+  "title": "Nose and main landing gear actuating cylinders",
+  "ad_easa_dgac": "F-2002-574(A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2002-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8439"
+ },
+ {
+  "ref": "BS10-131-56",
+  "ata": "56",
+  "title": "Windshield and side windows attaching bolts",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2002-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8438"
+ },
+ {
+  "ref": "BS10-128-30",
+  "ata": "30",
+  "title": "Draining of airframe deicing filling hole",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2002-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8435"
+ },
+ {
+  "ref": "BS10-129-79",
+  "ata": "79",
+  "title": "Mediamate pressure transmitter",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2002-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8436"
+ },
+ {
+  "ref": "BS10-126-78",
+  "ata": "78",
+  "title": "Tb21 exhaust pipe",
+  "ad_easa_dgac": "F-2001-610 (A)",
+  "ad_faa": "2002-20-04",
+  "level": "Mandatory",
+  "models": [
+   "TB 21"
+  ],
+  "date": "2001-11",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8433"
+ },
+ {
+  "ref": "BS10-058-52-R02",
+  "ata": "52",
+  "title": "Cabin access doors hooks",
+  "ad_easa_dgac": "EU-2007-0101",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2001-11",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8366"
+ },
+ {
+  "ref": "BS10-124-52",
+  "ata": "52",
+  "title": "Door hinge attachment on upper fuselage",
+  "ad_easa_dgac": "F-2001-307 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2001-07",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8432"
+ },
+ {
+  "ref": "BS10-122-24",
+  "ata": "24",
+  "title": "Ammeter circuit évolution",
+  "ad_easa_dgac": "F-2001-446(A) R1",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2001-07",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8430"
+ },
+ {
+  "ref": "BS10-117-11",
+  "ata": "11",
+  "title": "Oil placard",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 21"
+  ],
+  "date": "2001-07",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8425"
+ },
+ {
+  "ref": "BS10-123-57",
+  "ata": "57",
+  "title": "Wings front attachment bolt",
+  "ad_easa_dgac": "F-2001-306 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2001-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8431"
+ },
+ {
+  "ref": "BS10-120-32",
+  "ata": "32",
+  "title": "Tb9, tb10, tb200 nose gear fork",
+  "ad_easa_dgac": "F-2001-305(A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "2001-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8428"
+ },
+ {
+  "ref": "BS10-119-32",
+  "ata": "32",
+  "title": "Nose gear fork",
+  "ad_easa_dgac": "F-2001-304(A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2001-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8427"
+ },
+ {
+  "ref": "BS10-121-53",
+  "ata": "53",
+  "title": "Locking of retractable footsteps",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2001-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8429"
+ },
+ {
+  "ref": "BS10-118-71",
+  "ata": "71",
+  "title": "Suppression of fine dust air filter",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2001-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8426"
+ },
+ {
+  "ref": "BS10-116-32",
+  "ata": "32",
+  "title": "Tightening of nose gear mount bolts",
+  "ad_easa_dgac": "F-2001-001(A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2000-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8424"
+ },
+ {
+  "ref": "BS10-041-12-R01",
+  "ata": "12",
+  "title": "Oil draining and oil filter replacement",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2000-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8349"
+ },
+ {
+  "ref": "BS10-115-25",
+  "ata": "25",
+  "title": "Unlocking of seats",
+  "ad_easa_dgac": "F-2001-005(A)",
+  "ad_faa": "2001-23-05",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2000-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8423"
+ },
+ {
+  "ref": "BS10-114-55",
+  "ata": "55",
+  "title": "Rudder bearing",
+  "ad_easa_dgac": "F-2001-002(A)",
+  "ad_faa": "2001-23-04",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2000-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8422"
+ },
+ {
+  "ref": "BS10-101-55-R02",
+  "ata": "55",
+  "title": "Horizontal stabilator fittings",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2000-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8409"
+ },
+ {
+  "ref": "BS10-113-32",
+  "ata": "32",
+  "title": "Main landing gear shock-absorber",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "1999-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8421"
+ },
+ {
+  "ref": "BS10-112-61",
+  "ata": "61",
+  "title": "Propeller governor control",
+  "ad_easa_dgac": "F-1999-386 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1999-08",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8420"
+ },
+ {
+  "ref": "BS10-110-55",
+  "ata": "55",
+  "title": "Change of horizontal stabilizer fitting material",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1999-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8418"
+ },
+ {
+  "ref": "BS10-108-73-R01",
+  "ata": "73",
+  "title": "Tb 200 fuel flowmeter pipe",
+  "ad_easa_dgac": "F-1999-061 (A) R1",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 200"
+  ],
+  "date": "1999-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8416"
+ },
+ {
+  "ref": "BS10-099-28",
+  "ata": "28",
+  "title": "Fuel level",
+  "ad_easa_dgac": "F-1999-062 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1999-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8407"
+ },
+ {
+  "ref": "BS10-106-23",
+  "ata": "23",
+  "title": "Radio master printed circuit",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1999-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8414"
+ },
+ {
+  "ref": "BS10-111-78-R02",
+  "ata": "78",
+  "title": "Low noise exhaust",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20"
+  ],
+  "date": "1998-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8419"
+ },
+ {
+  "ref": "BS10-098-00-R01",
+  "ata": "0",
+  "title": "Removal of ferry flight installation",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1998-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8406"
+ },
+ {
+  "ref": "BS10-094-32",
+  "ata": "32",
+  "title": "Landing gear hydraulic system flow regulator",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1998-05",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8402"
+ },
+ {
+  "ref": "BS10-071-55-R03",
+  "ata": "55",
+  "title": "Rudder balance weight",
+  "ad_easa_dgac": "F-1993-012 (A) R2",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1998-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8379"
+ },
+ {
+  "ref": "BS10-107-32",
+  "ata": "32",
+  "title": "Landing gear electrohydraulic generator",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1997-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8415"
+ },
+ {
+  "ref": "BS10-105-32",
+  "ata": "32",
+  "title": "Landing gear",
+  "ad_easa_dgac": "F-1997-032 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1996-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8413"
+ },
+ {
+  "ref": "BS10-100-28",
+  "ata": "28",
+  "title": "Filtering adapter on gaging conditioner",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1996-11",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8408"
+ },
+ {
+  "ref": "BS10-097-74",
+  "ata": "74",
+  "title": "Power plant starting system",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1996-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8405"
+ },
+ {
+  "ref": "BS10-074-78-R01",
+  "ata": "78",
+  "title": "Exhaust system",
+  "ad_easa_dgac": "F-1996-067 (A) R1",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 200"
+  ],
+  "date": "1996-08",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8382"
+ },
+ {
+  "ref": "BS10-073-78-R02",
+  "ata": "78",
+  "title": "Exhaust system",
+  "ad_easa_dgac": "F-1992-206 (A) R3",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 10"
+  ],
+  "date": "1996-08",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8381"
+ },
+ {
+  "ref": "BS10-072-78-R02",
+  "ata": "78",
+  "title": "Exhaust system",
+  "ad_easa_dgac": "F-1992-152 (A) R4",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 20"
+  ],
+  "date": "1996-08",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8380"
+ },
+ {
+  "ref": "BS10-104-25",
+  "ata": "25",
+  "title": "Upper attachment of front belts",
+  "ad_easa_dgac": "F-1996-142 (A)",
+  "ad_faa": "1998-04-03",
+  "level": "Mandatory",
+  "models": [
+   "TB 9"
+  ],
+  "date": "1996-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8412"
+ },
+ {
+  "ref": "BS10-103-25",
+  "ata": "25",
+  "title": "Upper attachment of front belts",
+  "ad_easa_dgac": "F-1996-143 (A)",
+  "ad_faa": "1998-04-03",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1996-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8411"
+ },
+ {
+  "ref": "BS10-083-55-R01",
+  "ata": "55",
+  "title": "Fin intermediate rib attachment",
+  "ad_easa_dgac": "F-1994-248 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "1996-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8391"
+ },
+ {
+  "ref": "BS10-102-32",
+  "ata": "32",
+  "title": "Landing gear hydraulic system",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1996-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8410"
+ },
+ {
+  "ref": "BS10-085-57-R02",
+  "ata": "57",
+  "title": "Main landing gear support ribs",
+  "ad_easa_dgac": "F-1994-265 (A) R4",
+  "ad_faa": "1998-04-47",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "1996-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8393"
+ },
+ {
+  "ref": "BS10-082-57-R01",
+  "ata": "57",
+  "title": "Wing rear attachment fittings",
+  "ad_easa_dgac": "F-1994-249 (A) R1",
+  "ad_faa": "1998-08-21",
+  "level": "Mandatory",
+  "models": [
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "1996-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8390"
+ },
+ {
+  "ref": "BS10-096-23-R01",
+  "ata": "23",
+  "title": "Transponder-induced headset radio noise",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1995-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8404"
+ },
+ {
+  "ref": "BS10-086-71",
+  "ata": "71",
+  "title": "Air intake box flap",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1995-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8394"
+ },
+ {
+  "ref": "BS10-093-27",
+  "ata": "27",
+  "title": "Flap actuator",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "1995-11",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8401"
+ },
+ {
+  "ref": "BS10-092-20",
+  "ata": "20",
+  "title": "Reapplication and follow-up of anti-corrosion protection on in service aircraft",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1995-07",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8400"
+ },
+ {
+  "ref": "BS10-095-57",
+  "ata": "57",
+  "title": "Flap / wing interference",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1995-05",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8403"
+ },
+ {
+  "ref": "BS10-091-57",
+  "ata": "57",
+  "title": "Attachment bearing of main landing gear hinged strut repaired in service",
+  "ad_easa_dgac": "F-1995-084 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1995-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8399"
+ },
+ {
+  "ref": "BS10-013-11-R01",
+  "ata": "11",
+  "title": "Forward c.g location range",
+  "ad_easa_dgac": "F-1981-202 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9"
+  ],
+  "date": "1994-11",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8321"
+ },
+ {
+  "ref": "BS10-090-23",
+  "ata": "23",
+  "title": "Directional gyro",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 200"
+  ],
+  "date": "1994-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8398"
+ },
+ {
+  "ref": "BS10-089-77",
+  "ata": "77",
+  "title": "Engine monitoring cluster",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 200"
+  ],
+  "date": "1994-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8397"
+ },
+ {
+  "ref": "BS10-088-23",
+  "ata": "23",
+  "title": "Kma 24-02 audio selection box wiring",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 20",
+   "TB 200"
+  ],
+  "date": "1994-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8396"
+ },
+ {
+  "ref": "BS10-087-23",
+  "ata": "23",
+  "title": "Vhf 2 rigid antenna",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 20",
+   "TB 200"
+  ],
+  "date": "1994-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8395"
+ },
+ {
+  "ref": "BS10-084-57",
+  "ata": "57",
+  "title": "Wing ribs, fuel tank area",
+  "ad_easa_dgac": "F-1994-247 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1994-08",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8392"
+ },
+ {
+  "ref": "BS10-075-25-R01",
+  "ata": "25",
+  "title": "Front seats with tilting back-rest (provided with a setting knob)",
+  "ad_easa_dgac": "F-1994-114 (A) R1",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1994-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8383"
+ },
+ {
+  "ref": "BS10-007-11",
+  "ata": "11",
+  "title": "Temporary modification of authorized forward c.g limitations",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1994-05",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8315"
+ },
+ {
+  "ref": "BS10-079-76",
+  "ata": "76",
+  "title": "Mixture control",
+  "ad_easa_dgac": "F-1994-115 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 200"
+  ],
+  "date": "1994-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8387"
+ },
+ {
+  "ref": "BS10-076-77",
+  "ata": "77",
+  "title": "Tachometer sensor bracket",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "1994-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8384"
+ },
+ {
+  "ref": "BS10-078-27",
+  "ata": "27",
+  "title": "Electric flap motor \"lpmi\"",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "1994-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8386"
+ },
+ {
+  "ref": "BS10-077-53",
+  "ata": "53",
+  "title": "Cabin floor",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "1994-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8385"
+ },
+ {
+  "ref": "BS10-044-25-R01",
+  "ata": "25",
+  "title": "Front seats safety belts",
+  "ad_easa_dgac": "F-1989-097 (A) R1",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1993-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8352"
+ },
+ {
+  "ref": "BS10-067-28-R01",
+  "ata": "28",
+  "title": "Fuel tank air vent system",
+  "ad_easa_dgac": "F-1992-225 (A) R1",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1993-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8375"
+ },
+ {
+  "ref": "BS10-070-32",
+  "ata": "32",
+  "title": "Landing gear hydraulic system",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1993-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8378"
+ },
+ {
+  "ref": "BS10-065-78-R01",
+  "ata": "78",
+  "title": "Exhaust system",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 21"
+  ],
+  "date": "1993-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8373"
+ },
+ {
+  "ref": "BS10-069-61-R01",
+  "ata": "61",
+  "title": "Reinforced spinner",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1992-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8377"
+ },
+ {
+  "ref": "BS10-066-32",
+  "ata": "32",
+  "title": "Brake master cylinder",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1992-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8374"
+ },
+ {
+  "ref": "BS10-031-32-R02",
+  "ata": "32",
+  "title": "\"satmo\" hydraulic pipes",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1992-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8339"
+ },
+ {
+  "ref": "BS10-015-55-R01",
+  "ata": "55",
+  "title": "Horizontal stabilizer",
+  "ad_easa_dgac": "F-1982-94 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1992-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8323"
+ },
+ {
+  "ref": "BS10-064-28-R01",
+  "ata": "28",
+  "title": "Fuel tank air vent system",
+  "ad_easa_dgac": "F-1992-155 (A) R1",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 200"
+  ],
+  "date": "1992-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8372"
+ },
+ {
+  "ref": "BS10-063-78",
+  "ata": "78",
+  "title": "Exhaust system",
+  "ad_easa_dgac": "F-1992-206 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 10"
+  ],
+  "date": "1992-08",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8371"
+ },
+ {
+  "ref": "BS10-062-78",
+  "ata": "78",
+  "title": "Exhaust system",
+  "ad_easa_dgac": "F-1992-152 (A) R2",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 20"
+  ],
+  "date": "1992-05",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8370"
+ },
+ {
+  "ref": "BS10-056-32",
+  "ata": "32",
+  "title": "Main gear door hinge",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1992-05",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8364"
+ },
+ {
+  "ref": "BS10-048-28-R03",
+  "ata": "28",
+  "title": "Fuel tanks",
+  "ad_easa_dgac": "F-1989-177 (A) R3",
+  "ad_faa": "1990-02-18",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1991-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8356"
+ },
+ {
+  "ref": "BS10-060-22",
+  "ata": "22",
+  "title": "Autopilot control system",
+  "ad_easa_dgac": "F-1991-145 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1991-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8368"
+ },
+ {
+  "ref": "BS10-049-53",
+  "ata": "53",
+  "title": "Attachment of console side on frame n°0",
+  "ad_easa_dgac": "F-1991-160 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1991-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8357"
+ },
+ {
+  "ref": "BS10-061-28",
+  "ata": "28",
+  "title": "Fuel tanks outlet filter",
+  "ad_easa_dgac": "F-1991-246 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1991-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8369"
+ },
+ {
+  "ref": "BS10-059-30",
+  "ata": "30",
+  "title": "Propeller deicing electrical circuit protection",
+  "ad_easa_dgac": "F-1991-144 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1991-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8367"
+ },
+ {
+  "ref": "BS10-057-55",
+  "ata": "55",
+  "title": "Attachment of horizontal stabilizer balance weight",
+  "ad_easa_dgac": "F-1991-031 (A)",
+  "ad_faa": "1991-15-10",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1991-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8365"
+ },
+ {
+  "ref": "BS10-055-71",
+  "ata": "71",
+  "title": "Engine air inlet filter",
+  "ad_easa_dgac": "F-1990-229 (A) R2",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1991-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8363"
+ },
+ {
+  "ref": "BS10-054-79",
+  "ata": "79",
+  "title": "Engine oil circuit",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 21"
+  ],
+  "date": "1991-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8362"
+ },
+ {
+  "ref": "BS10-053-31",
+  "ata": "31",
+  "title": "Warning lights panel connectors",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1991-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8361"
+ },
+ {
+  "ref": "BS10-052-52",
+  "ata": "52",
+  "title": "Fuel tanks tight doors",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1991-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8360"
+ },
+ {
+  "ref": "BS10-051-71",
+  "ata": "71",
+  "title": "Carburator air bleed on engine cowling",
+  "ad_easa_dgac": "F-1990-240 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1990-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8359"
+ },
+ {
+  "ref": "BS10-045-32-R02",
+  "ata": "32",
+  "title": "Landing gear articulated stays",
+  "ad_easa_dgac": "F-1989-096 (A) R2",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1990-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8353"
+ },
+ {
+  "ref": "BS10-050-79-R01",
+  "ata": "79",
+  "title": "Engine oil system",
+  "ad_easa_dgac": "F-1990-143 (A)",
+  "ad_faa": "1990-25-17",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1990-07",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8358"
+ },
+ {
+  "ref": "BS10-042-53-R01",
+  "ata": "53",
+  "title": "Frame n° 0 (firewall)",
+  "ad_easa_dgac": "F-1989-175 (A) R1",
+  "ad_faa": "1991-05-02",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1990-07",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8350"
+ },
+ {
+  "ref": "BS10-047-28-R01",
+  "ata": "28",
+  "title": "Auxiliary fuel pump (electric booster pump)",
+  "ad_easa_dgac": "F-1989-183 (A) R1",
+  "ad_faa": "1990-02-18",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1989-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8355"
+ },
+ {
+  "ref": "BS10-046-32-R01",
+  "ata": "32",
+  "title": "Nose landing gear lever adjusting screws",
+  "ad_easa_dgac": "F-1989-108 (A) R1",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1989-08",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8354"
+ },
+ {
+  "ref": "BS10-043-25-R01",
+  "ata": "25",
+  "title": "Front seats sliders",
+  "ad_easa_dgac": "F-1989-098 (A) R1",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1989-08",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8351"
+ },
+ {
+  "ref": "BS10-040-32",
+  "ata": "32",
+  "title": "Washer on main landing gears hinged strut",
+  "ad_easa_dgac": "F-1989-096 (A) R2",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1989-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8348"
+ },
+ {
+  "ref": "BS10-039-27",
+  "ata": "27",
+  "title": "Maximum authorised airspeed with flaps in take-off position",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1989-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8347"
+ },
+ {
+  "ref": "BS10-038-77",
+  "ata": "77",
+  "title": "Engine operation (tit)",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 21"
+  ],
+  "date": "1988-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8346"
+ },
+ {
+  "ref": "BS10-037-29",
+  "ata": "29",
+  "title": "Emergency landing gear valve p / n z00. 13001.14 (gerdes a115-4)",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1988-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8345"
+ },
+ {
+  "ref": "BS10-036-12",
+  "ata": "12",
+  "title": "Reinforcement of anti-corrosion protection on in service airplanes",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "1988-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8344"
+ },
+ {
+  "ref": "BS10-035-51-R01",
+  "ata": "51",
+  "title": "Horizontal stabilizer rear attachment frame",
+  "ad_easa_dgac": "F-1987-141 (A) R2",
+  "ad_faa": "1987-22-02",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1987-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8343"
+ },
+ {
+  "ref": "BS10-034-29",
+  "ata": "",
+  "title": "Landing gear hydraulic pipe",
+  "ad_easa_dgac": "F-1987-117 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1987-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8342"
+ },
+ {
+  "ref": "BS10-033-32",
+  "ata": "32",
+  "title": "Brake hydraulic pipes attachment",
+  "ad_easa_dgac": "F-1987-118 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1987-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8341"
+ },
+ {
+  "ref": "BS10-032-72",
+  "ata": "72",
+  "title": "Mounting flange of the exhaust pipe on the turbo-charger",
+  "ad_easa_dgac": "F-1987-042 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 21"
+  ],
+  "date": "1987-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8340"
+ },
+ {
+  "ref": "BS10-028-57",
+  "ata": "57",
+  "title": "Ailerons balancing",
+  "ad_easa_dgac": "F-1987-031 (A)",
+  "ad_faa": "1987-12-09",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1986-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8336"
+ },
+ {
+  "ref": "BS10-030-32",
+  "ata": "32",
+  "title": "Main landing gears boxes",
+  "ad_easa_dgac": "F-1987-030 (A)",
+  "ad_faa": "1988-02-05",
+  "level": "Mandatory",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1986-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8338"
+ },
+ {
+  "ref": "BS10-029-27",
+  "ata": "27",
+  "title": "Stabilator control rod",
+  "ad_easa_dgac": "F-1987-003 (A)",
+  "ad_faa": "1987-03-11",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1986-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8337"
+ },
+ {
+  "ref": "BS10-016-71-R01",
+  "ata": "71",
+  "title": "Engine mount",
+  "ad_easa_dgac": "F-1982-128 (A) R1",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1986-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8324"
+ },
+ {
+  "ref": "BS10-027-27",
+  "ata": "27",
+  "title": "Aileron control, transmission relays hinges betwen flywheels and torque tubes",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "1985-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8335"
+ },
+ {
+  "ref": "BS10-025-55",
+  "ata": "55",
+  "title": "Balance weight support of horizontal stabilizer",
+  "ad_easa_dgac": "F-1985-90 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1985-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8333"
+ },
+ {
+  "ref": "BS10-026-57",
+  "ata": "57",
+  "title": "Water draining off under wings",
+  "ad_easa_dgac": "F-1985-15 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20"
+  ],
+  "date": "1985-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8334"
+ },
+ {
+  "ref": "BS10-024-27",
+  "ata": "27",
+  "title": "Attachment of elevator tab control and elevator tab levers",
+  "ad_easa_dgac": "F-1985-43 (A)",
+  "ad_faa": "1986-17-03",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20"
+  ],
+  "date": "1985-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8332"
+ },
+ {
+  "ref": "BS10-023-32",
+  "ata": "32",
+  "title": "Setting of landing gears micro-switches",
+  "ad_easa_dgac": "F-1985-4 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20"
+  ],
+  "date": "1985-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8331"
+ },
+ {
+  "ref": "BS10-022-52",
+  "ata": "52",
+  "title": "Draining of electrical fuel pump on firewall",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 20"
+  ],
+  "date": "1984-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8330"
+ },
+ {
+  "ref": "BS10-021-42",
+  "ata": "",
+  "title": "End fittings on nose landing gear centering device",
+  "ad_easa_dgac": "F-1984-74 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20"
+  ],
+  "date": "1984-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8329"
+ },
+ {
+  "ref": "BS10-019-78",
+  "ata": "78",
+  "title": "Exhaust assembly",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1984-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8327"
+ },
+ {
+  "ref": "BS10-017-78-R01",
+  "ata": "78",
+  "title": "Heat exchanger support on exhaust system",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1984-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8325"
+ },
+ {
+  "ref": "BS10-020-71",
+  "ata": "71",
+  "title": "Engine mount n° tb20 51000001",
+  "ad_easa_dgac": "F-1984-21 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 20"
+  ],
+  "date": "1984-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8328"
+ },
+ {
+  "ref": "BS10-018-27",
+  "ata": "27",
+  "title": "Elevator tab with cable control",
+  "ad_easa_dgac": "F-1982-144 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1982-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8326"
+ },
+ {
+  "ref": "BS10-014-55",
+  "ata": "55",
+  "title": "Horizontal stabilizer",
+  "ad_easa_dgac": "F-1982-94 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1982-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8322"
+ },
+ {
+  "ref": "BS10-012-32",
+  "ata": "32",
+  "title": "Landing gear",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1981-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8320"
+ },
+ {
+  "ref": "BS10-011-32",
+  "ata": "32",
+  "title": "Interconnection of nose wheel",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1981-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8319"
+ },
+ {
+  "ref": "BS10-010-27",
+  "ata": "27",
+  "title": "Wing flaps",
+  "ad_easa_dgac": "F-1981-202 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 10"
+  ],
+  "date": "1981-07",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8318"
+ },
+ {
+  "ref": "BS10-009-34",
+  "ata": "32",
+  "title": "Utilisation of the aircraft without wheel spats",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Optional",
+  "models": [
+   "TB 10"
+  ],
+  "date": "1981-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8317"
+ },
+ {
+  "ref": "BS10-008-55-R02",
+  "ata": "55",
+  "title": "Horizontal stabilizer",
+  "ad_easa_dgac": "F-1981-82 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1981-04",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8316"
+ },
+ {
+  "ref": "BS10-006-28",
+  "ata": "28",
+  "title": "Fuel tank",
+  "ad_easa_dgac": "F-1980-59 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1980-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8314"
+ },
+ {
+  "ref": "BS10-005-55",
+  "ata": "55",
+  "title": "Horizontal stabilizer",
+  "ad_easa_dgac": "F-1979-251 (A)",
+  "ad_faa": "",
+  "level": "Mandatory",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1979-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8313"
+ },
+ {
+  "ref": "BS10-004-27",
+  "ata": "27",
+  "title": "Elevator control",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 9",
+   "TB 10"
+  ],
+  "date": "1979-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8312"
+ },
+ {
+  "ref": "BS10-003-27",
+  "ata": "27",
+  "title": "Anti-tab",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 10"
+  ],
+  "date": "1979-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8311"
+ },
+ {
+  "ref": "BS10-002-52",
+  "ata": "52",
+  "title": "Cockpit door",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 10"
+  ],
+  "date": "1979-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8310"
+ },
+ {
+  "ref": "BS10-001-39",
+  "ata": "39",
+  "title": "Electrical wiring",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "Recommended",
+  "models": [
+   "TB 10"
+  ],
+  "date": "1979-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8309"
+ },
+ {
+  "ref": "LI10-010-00-R04",
+  "ata": "0",
+  "title": "Training periods for familiarization to tb series (tb9 - tb10 - tb200 - tb20 - tb21) maintenance",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "1997-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8605"
+ },
+ {
+  "ref": "LI10-009-00-R09",
+  "ata": "0",
+  "title": "Technical publications",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "1997-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8604"
+ },
+ {
+  "ref": "LI10-008-00",
+  "ata": "0",
+  "title": "Service bulletin for xa 9510 control unit tks ice protection system",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "1987-10",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8603"
+ },
+ {
+  "ref": "LI10-007-00",
+  "ata": "0",
+  "title": "Kits",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "1987-07",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8602"
+ },
+ {
+  "ref": "LI10-006-00",
+  "ata": "0",
+  "title": "Kits and options",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "1987-03",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8601"
+ },
+ {
+  "ref": "LI10-005-00",
+  "ata": "0",
+  "title": "Increase to 3086 lbs of tb20 trinidad take-off weight",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "1986-09",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8600"
+ },
+ {
+  "ref": "LI10-004-00",
+  "ata": "0",
+  "title": "Tb20 trinidad cockpit sound proofing improvement",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "1985-02",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8599"
+ },
+ {
+  "ref": "LI10-003-00",
+  "ata": "0",
+  "title": "Repairing of leading edge and/or rear part of wing in the area located in level with the aileron support",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "1983-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8598"
+ },
+ {
+  "ref": "LI10-001-00",
+  "ata": "0",
+  "title": "Engine control",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "1980-12",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8596"
+ },
+ {
+  "ref": "LI10-002-00",
+  "ata": "0",
+  "title": "Hinge of elevator trim tab",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "1980-11",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8597"
+ },
+ {
+  "ref": "LI10-014-77",
+  "ata": "77",
+  "title": "Replacement of mechanical tachometers",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8609"
+ },
+ {
+  "ref": "LI10-013-00",
+  "ata": "0",
+  "title": "Socata fleet follow-up",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8608"
+ },
+ {
+  "ref": "LI10-012-32",
+  "ata": "32",
+  "title": "Michelin tires",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8607"
+ },
+ {
+  "ref": "LI10-011-00",
+  "ata": "0",
+  "title": "Hot line",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8606"
+ },
+ {
+  "ref": "LS10-064-04-R0",
+  "ata": "4",
+  "title": "Temporary Revision of Maintenance Manual : Airworthiness Limitations",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2024-05",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8936"
+ },
+ {
+  "ref": "LS10-063-78",
+  "ata": "78",
+  "title": "Carbon monoxide contamination in aircraft : detection and prevention",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [
+   "TB 9",
+   "TB 10",
+   "TB 20",
+   "TB 21",
+   "TB 200"
+  ],
+  "date": "2014-07",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8798"
+ },
+ {
+  "ref": "LS10-062-22",
+  "ata": "22",
+  "title": "Servo-actuator KS 271 C",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [
+   "TB 20",
+   "TB 21"
+  ],
+  "date": "2012-06",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8781"
+ },
+ {
+  "ref": "LS10-018-24",
+  "ata": "24",
+  "title": "Tb aircraft battery",
+  "ad_easa_dgac": "F-1985-130 (A)",
+  "ad_faa": "1986-21-08",
+  "level": "",
+  "models": [],
+  "date": "1985-01",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8635"
+ },
+ {
+  "ref": "LS10-061-74",
+  "ata": "74",
+  "title": "Teledyne continental motors magneto",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8678"
+ },
+ {
+  "ref": "LS10-060-73",
+  "ata": "73",
+  "title": "Fuel mechanical pump",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8677"
+ },
+ {
+  "ref": "LS10-059-73",
+  "ata": "73",
+  "title": "Fuel mechanical pump",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8676"
+ },
+ {
+  "ref": "LS10-058-28",
+  "ata": "28",
+  "title": "Spares for veglia fuel level transmitters",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8675"
+ },
+ {
+  "ref": "LS10-057-25",
+  "ata": "25",
+  "title": "Anjou aero safety belts",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8674"
+ },
+ {
+  "ref": "LS10-056-05",
+  "ata": "5",
+  "title": "Maintenance program",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8673"
+ },
+ {
+  "ref": "LS10-055-61",
+  "ata": "61",
+  "title": "Three-blade propeller retrofit",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8672"
+ },
+ {
+  "ref": "LS10-054-32",
+  "ata": "32",
+  "title": "Replacement of landing gear system relays",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8671"
+ },
+ {
+  "ref": "LS10-053-32",
+  "ata": "32",
+  "title": "Improvement of main landing gear wheel bearing contact",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8670"
+ },
+ {
+  "ref": "LS10-052-00",
+  "ata": "0",
+  "title": "Consequences of dates on on-board equipment",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8669"
+ },
+ {
+  "ref": "LS10-051-27",
+  "ata": "27",
+  "title": "Flap control",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8668"
+ },
+ {
+  "ref": "LS10-050-53",
+  "ata": "53",
+  "title": "Balance ballast on frame 9",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8667"
+ },
+ {
+  "ref": "LS10-049-55-R01",
+  "ata": "55",
+  "title": "Elevator tab hinges",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8666"
+ },
+ {
+  "ref": "LS10-048-71",
+  "ata": "71",
+  "title": "Engine bulkheads",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8665"
+ },
+ {
+  "ref": "LS10-047-79-R01",
+  "ata": "79",
+  "title": "Oil cooler",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8664"
+ },
+ {
+  "ref": "LS10-046-71",
+  "ata": "71",
+  "title": "Engine cowling thermal shields",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8663"
+ },
+ {
+  "ref": "LS10-045-56",
+  "ata": "56",
+  "title": "Installation of windshield with screws",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8662"
+ },
+ {
+  "ref": "LS10-044-37",
+  "ata": "37",
+  "title": "Vacuum pump",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8661"
+ },
+ {
+  "ref": "LS10-043-72",
+  "ata": "72",
+  "title": "Recall of piston pin part no. lw-14077",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8660"
+ },
+ {
+  "ref": "LS10-042-73",
+  "ata": "73",
+  "title": "Fuel pump (mechanical)",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8659"
+ },
+ {
+  "ref": "LS10-041-34",
+  "ata": "34",
+  "title": "Kt 76a transponder",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8658"
+ },
+ {
+  "ref": "LS10-040-32",
+  "ata": "32",
+  "title": "Main landing gear stop",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8657"
+ },
+ {
+  "ref": "LS10-039-77",
+  "ata": "77",
+  "title": "Tachometer sensor support",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8656"
+ },
+ {
+  "ref": "LS10-038-78-R01",
+  "ata": "78",
+  "title": "Exhaust pipe",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8655"
+ },
+ {
+  "ref": "LS10-037-76-R01",
+  "ata": "76",
+  "title": "Carburator heating control",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8654"
+ },
+ {
+  "ref": "LS10-036-32-R01",
+  "ata": "32",
+  "title": "Landing gear electro-hydraulic unit",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8653"
+ },
+ {
+  "ref": "LS10-035-71",
+  "ata": "71",
+  "title": "Alternate air flap - air intake box",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8652"
+ },
+ {
+  "ref": "LS10-034-71",
+  "ata": "71",
+  "title": "Engine lower cowling",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8651"
+ },
+ {
+  "ref": "LS10-033-71",
+  "ata": "71",
+  "title": "Engine mount",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8650"
+ },
+ {
+  "ref": "LS10-032-05-R01",
+  "ata": "5",
+  "title": "Maintenance programs",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8649"
+ },
+ {
+  "ref": "LS10-031-79",
+  "ata": "79",
+  "title": "Oil filter",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8648"
+ },
+ {
+  "ref": "LS10-030-57-R01",
+  "ata": "57",
+  "title": "Wing inspection door",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8647"
+ },
+ {
+  "ref": "LS10-029-78-R01",
+  "ata": "78",
+  "title": "Burnt gases discharge",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8646"
+ },
+ {
+  "ref": "LS10-028-28",
+  "ata": "28",
+  "title": "Fuel selector",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8645"
+ },
+ {
+  "ref": "LS10-027-52-R01",
+  "ata": "52",
+  "title": "Catches on access doors",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8644"
+ },
+ {
+  "ref": "LS10-026-24",
+  "ata": "24",
+  "title": "Landing gear microswitch attachment",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8643"
+ },
+ {
+  "ref": "LS10-025-12",
+  "ata": "12",
+  "title": "Cancelled",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8642"
+ },
+ {
+  "ref": "LS10-024-51",
+  "ata": "51",
+  "title": "Water discharge holes under fuselage rear section",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8641"
+ },
+ {
+  "ref": "LS10-023-79",
+  "ata": "79",
+  "title": "Oil cooler draining",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8640"
+ },
+ {
+  "ref": "LS10-022-32",
+  "ata": "32",
+  "title": "Main landing gear",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8639"
+ },
+ {
+  "ref": "LS10-021-49",
+  "ata": "49",
+  "title": "Magnetos selector - modification of a lug",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8638"
+ },
+ {
+  "ref": "LS10-020-71",
+  "ata": "71",
+  "title": "Engine mounts - monitoring improvement",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8637"
+ },
+ {
+  "ref": "LS10-019-27",
+  "ata": "27",
+  "title": "Bearing plates riveted on r.h. and l.h. flaps",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8636"
+ },
+ {
+  "ref": "LS10-017-71",
+  "ata": "71",
+  "title": "Engine air substitutive intake (alternate air) on tb20 aircraft",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8634"
+ },
+ {
+  "ref": "LS10-016-32",
+  "ata": "32",
+  "title": "Hydraulic parking brake",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8633"
+ },
+ {
+  "ref": "LS10-015-57",
+  "ata": "57",
+  "title": "From s / n 434 except 444",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8632"
+ },
+ {
+  "ref": "LS10-014-01-R02",
+  "ata": "1",
+  "title": "Repercussion of tb10 fatigue tests on tb9, tb10, tb20 and tb21 airplanes",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8631"
+ },
+ {
+  "ref": "LS10-013-27",
+  "ata": "27",
+  "title": "Prevention or repair of cracks on tb20 flaps actuator support",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8630"
+ },
+ {
+  "ref": "LS10-012-27-R01",
+  "ata": "27",
+  "title": "Elevator tab cylinder protection against frost",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8629"
+ },
+ {
+  "ref": "LS10-011-32",
+  "ata": "32",
+  "title": "Parking brake hydraulic fluid tank all models tb9 - tb10 - tb20",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8628"
+ },
+ {
+  "ref": "LS10-010-32",
+  "ata": "32",
+  "title": "Parking brake - tb9 and tb10 aircraft",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8627"
+ },
+ {
+  "ref": "LS10-009-53",
+  "ata": "53",
+  "title": "Tb9 - tb10 reinforcement of rear seat cross-beam",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8626"
+ },
+ {
+  "ref": "LS10-008-28-R02",
+  "ata": "28",
+  "title": "Tb9 - tb10 aircraft fuel tanks siphoning",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8625"
+ },
+ {
+  "ref": "LS10-007-21",
+  "ata": "21",
+  "title": "Tb9 - tb10 tightness of air scoops \"naca\"",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8624"
+ },
+ {
+  "ref": "LS10-006-52-R01",
+  "ata": "52",
+  "title": "Tb9 - tb10 tightness of cabin access panels and improvement of locking system operation",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8623"
+ },
+ {
+  "ref": "LS10-005-00",
+  "ata": "0",
+  "title": "Equipment warranty",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8622"
+ },
+ {
+  "ref": "LS10-004-77",
+  "ata": "77",
+  "title": "Engine control tb9 - tb10",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8621"
+ },
+ {
+  "ref": "LS10-003-61",
+  "ata": "61",
+  "title": "Propeller cone tb9 - tb10",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8620"
+ },
+ {
+  "ref": "LS10-002-28",
+  "ata": "28",
+  "title": "Cancelled",
+  "ad_easa_dgac": "",
+  "ad_faa": "",
+  "level": "",
+  "models": [],
+  "date": "",
+  "link": "https://mytbm.aero/doc_online/open.php?id=8619"
+ }
+]

@@ -6,6 +6,51 @@ Newest status at the top of "Status"; decisions are kept with their dates.
 
 ## Status
 
+- **2026-12-07 (seeding session, part 3) — SEP answered the questions;
+  `temp/oy_cdj_import.xlsx` is ready to import.** 303 records + 183 answers
+  for OY-CDJ (159 Complied · 13 Active in AMP · 11 N/A). SEP's replies: 1
+  as proposed (gimbal-joint AD N/A, SB 10-140 embodied) · 2 leave 2026-04-11
+  / SB 630 B for review against rev B · 3 don't know · 4 AMS dates are
+  unreliable, always (decision 17) · 5 use the CMP rows (installed
+  components): magnetos L/H 4373 S/N 08062761, R/H 66GP-0SANN S/N 21061045 →
+  Champion SB 2-19 B and 1-24 A **N/A, S/N outside range** (rev B range
+  confirmed from Lycoming's reprint SB 640: S/N 15021147–19020180); AMS's
+  400 h SB2-19A task is against S/N 15050310, no longer installed · 6 too
+  technical — left for investigation · 7 OK · 8 SEP to investigate · 9 fill
+  in later. **15 lines wait in the Review list** for SEP's investigation:
+  EASA AD 2018-0030 (9 steps — were the wing-side and fuselage-side
+  reinforcements fitted, and when?), EASA AD 2005-0023 2.B (Hi-Chrome exhaust
+  valve guides?), FAA AD 2026-04-11 + Lycoming SB 630 B (assess rev B), FAA
+  ADs 2003-13-17 / 2005-14-11 / 60-11-08 (prop A55854: overhauled by T and W
+  or Southern California Propeller Service? bolts retorqued when fitted?).
+  **Next session starts with SEP's questions/corrections** from importing
+  and working through the 15 lines (plus the still-unraised minor UI
+  comments); then generalise the builder before the next tail.
+- **2026-12-07 (seeding session, part 2) — OY-CDJ answers worked out from
+  AMS; waiting for SEP's answers to the questions PDF. Nothing imported yet.**
+  SEP found reviewing the 303-row sheet too cumbersome and decided the AMS
+  export is the truth unless there's ambiguity or doubt (decision 16). So:
+  the import now also loads **answers** (an "Answers" sheet in the same
+  workbook — see "Import"); the builder (`tools/adsb-seeding/`) works out an
+  answer for all 198 lines that reach OY-CDJ (165 Complied · 19 Active in AMP
+  · 12 N/A · 2 left for Review); the doubts went to SEP as
+  `temp/oy_cdj_questions.pdf` (9 items: gimbal-joint AD missing from AMS · FAA
+  AD 2026-04-11 / SB 630B missing · 2005-0023 440 h vs 1000 h (Hi-Chrome?) ·
+  AMS dates after AD deadlines · which magnetos are fitted · prop/carb S/Ns ·
+  the 2010 take-on "accomplished" + 6 N/A exceptions · 2018-0030 step
+  reading · 3 unidentified ADs). 15 answers are held until SEP replies
+  (items 2, 3, 6, 8). **Next: apply SEP's replies in
+  `tools/adsb-seeding/build_oy_cdj.py` (OVERRIDES / R18 / holds), build
+  `temp/oy_cdj_import.xlsx`, SEP imports it.** `temp/oy_cdj_records.xlsx`
+  (part 1's review sheet) is superseded. Then generalise the builder for the
+  next tail (see "Next").
+- **2026-12-07 (seeding session, part 1) — naming policy agreed, import
+  built.** SEP supplied the AMS export `temp/oy_cdj_compliance_record.xlsx`
+  and the Daher/Socata TB SB index (`temp/Documentation.html`, saved from
+  mytbm.aero). Decisions 10–15 below. Built **Import records** (Library tab).
+  Library for OY-CDJ: 303 records (153 Daher SBs = the whole TB index, 94
+  airframe ADs, 26 engine ADs, 14 Lycoming SBs, 11 appliance ADs, 3 prop ADs,
+  2 Champion SBs), 134 links; 198 reach OY-CDJ.
 - **2026-12-07 (later) — Round 1 approved by SEP.** Rules deployed, fleet
   sheet loaded into the register, tracking switched on for OY-CDJ. SEP is
   entering a few simple ADs to get a feel for it. SEP has some **minor UI
@@ -64,6 +109,60 @@ a person always makes the call, stamped with initials + date.
 9. SEP does **not** receive EASA's fortnightly AD publication email (the boss
    does). Setting that up + a "library check log" is wanted later, out of
    scope for now.
+
+### Seeding decisions (SEP, 2026-12-07)
+
+10. **Naming policy — the number exactly as the issuer prints it.** Kind (AD/SB),
+    authority (ADs) or issuer (SBs), revision and part each in their own field;
+    the app puts them together ("AD 2018-0030 R1"). No prefixes in the number
+    (EAD, EASA AD, FAA, LYC), no bracketed notes (PAD 17-029, Lyc.), no
+    revision in the number, never "Last rev.". Revisions: R1, R2 … for
+    authorities and Daher; letters for Lycoming and Champion (SB 388 C).
+    One issuer name per maker, the current holder: **Daher** (Socata / EADS
+    Socata / Daher-Socata), **Lycoming**, **Champion** (Slick magnetos),
+    Marvel-Schebler, Sensenich. Part = the AD's own paragraph ("(3)",
+    "(g)(1)", "3.2"). DGAC France numbers keep "F-" (EASA's form:
+    `F-1994-265` + R4). EASA emergency ADs keep "-E". ATA = 2-digit chapter.
+    In link cells / search a record is "AD EASA 2018-0030 (1)",
+    "SB Daher 10-081-57".
+11. **Daher SB numbers in full, with the ATA ending** — `10-152-55`, as the
+    Daher index lists them (search for "10-152" still finds them).
+12. **SBs called up by an AD get their own record**, linked "calls up" —
+    double entry on purpose, so an audit sees both were considered. Applied
+    to Daher, Lycoming and Champion SBs. Third-party SBs called up by
+    appliance/part ADs (ECi, Superior, Garmin, ACR, FFE, McCauley,
+    Marvel-Schebler) are only named in the AD's corrective action so far —
+    Claude's call, not yet confirmed by SEP; add records if SEP wants them.
+13. **Not in the library:** proposed ADs (PAD — noted on the AD), EASA SIBs,
+    FAA SAIBs, Lycoming SLs/SIs (AMS keeps any adopted ones as AMP tasks).
+    FAA ADs on the Socata airframe are not entered either (France is the
+    State of Design; DGAC/EASA ADs apply) — the FAA number is in the Daher
+    SB's remarks. (Claude's call, not yet confirmed by SEP.)
+14. **Danish pre-EASA ADs** ("LDD", luftdygtighedsdirektiv) → authority
+    **SLV Denmark (pre-2003)**, added to the list.
+15. **Seeding = one import per aircraft**, run as each tail is enrolled; the
+    library grows with each. **AMS data quality is poor** (no QC since ~2010,
+    many hands): expect the same AD/SB spelt, numbered and revised
+    differently between aircraft — map to the policy, never trust AMS
+    names, revisions or "performed" dates as they stand.
+16. **AMS is the truth for an aircraft's answers** (SEP, later the same day):
+    unless there's ambiguity or doubt, an aircraft's answers are loaded from
+    its AMS export through the import — repeat task → Active in AMP, done once
+    → Complied (AMS date as the reference), carried across AD ↔ SB links. The
+    person importing gives them (their initials). **SEP doesn't review a
+    full sheet:** only the doubts go to SEP, as a short questions PDF with a
+    proposed answer per point. Where AMS's own component list shows an item
+    isn't fitted (e.g. FFE extinguisher ADs with an H3R fitted), the answer is
+    N/A even though AMS says "accomplished" — listed in the PDF for SEP to
+    veto.
+17. **AMS data is poor — always assume it** (SEP): dates in AMS can be
+    wrong; the paper work pack holds the true compliance date. Don't raise
+    date mismatches — the AMS date loads as the reference. The **CMP rows**
+    (column A) of the AMS export are the installed-component list: use them to
+    settle what's fitted. Fleet fact: all the TBs have the steel cabin-door
+    hooks (EASA AD 2007-0101 (3)). Questions to SEP go in everyday words —
+    what the AD is about and one thing to look up — not references; when SEP
+    doesn't know, the line is left for the Review list and the rest loads.
 
 ## How it works (as built in round 1)
 
@@ -146,36 +245,91 @@ Remarks; appliances and rotors go in the "AD-relevant components" column as
 **History**: register and component changes (and the tracking switch) are
 written to the aircraft's existing history log as "Components".
 
+**Import** (Library tab → Import records, added in the seeding session):
+reads a record sheet — one row per record (one action of an AD/SB), columns
+as `RECORD_COLUMNS` in `src/adsb/recordSheet.ts` (Record · Kind · Authority ·
+Issuer · Number · Revision · Part · Action type · Compliance time ·
+Corrective action · Subject · ATA · Issue/Effective date · Status · Written
+against · Affected types · S/N ranges · Other conditions · Applicability as
+written · Document link · Remarks · Same AD/SB as · Calls up · Terminates ·
+Supersedes · Related to · Notes for review). "Record" and "Notes for review"
+are for reading only. Links name the other record the way "Record" does;
+they resolve against the sheet and the library. Preview per row: **New**
+(ticked) / **Already in library** (matched on kind + authority/issuer +
+number + part; never created twice — it may only *gain* missing links and
+affected types, so enrolling the next aircraft widens what a record reaches)
+/ **Problem** (missing subject, unknown authority, unresolved link, bad date…
+— can't be imported until the sheet is fixed). A revision difference with
+the library is shown, not applied (change it on the record page so its lines
+go Re-assess). Records are stamped with the importer's initials; a
+"supersedes" link marks the older record superseded.
+
+The same workbook may carry an **Answers** sheet (`ANSWER_COLUMNS`: Record ·
+Aircraft · S/N · Answer · Reason · Note · Reference · Source — Source for
+reading only): one answer per line. Each answer finds its record (sheet or
+library) and its line on the aircraft — the S/N picks the component when the
+record reaches more than one line there, and is checked when given. Preview
+(Records | Answers switch): **New** (ticked) / **Already answered** (the line
+keeps its answer — an import never overwrites one) / **Problem** (no such
+record, aircraft not tracked, doesn't reach it, wrong S/N, Not adopted on an
+AD, N/A without a reason…). An answer on a new record goes in with its record
+only. Answers are stamped with the importer's initials and the record's
+revision; the import is safe to run again (records matched, answered lines
+kept). A record whose number is already in the library under another part
+label gets a warning (e.g. one entered by hand). Also in this session: `*` on its own in Affected types now
+matches any designation (it matched nothing before), and the Library groups
+by kind + issuer/authority + number (two makers' SBs can share a number).
+
 ## Where things live (code)
 
 - `src/adsb/` — pure logic: `types.ts`, `matching.ts` (designations, S/N
   ranges, lines, line state), `links.ts`, `labels.ts`, `hints.ts`,
-  `fleetSheet.ts` (Excel read/write via `exceljs`, loaded only on demand).
+  `fleetSheet.ts` (Excel read/write via `exceljs`, loaded only on demand),
+  `recordSheet.ts` (import workbook: Records + Answers sheets — read, match,
+  plan).
 - `src/services/adsb.ts` — records, links, answers.
   `src/services/fleetRegister.ts` — airframe details, components, import.
 - `src/pages/AdsbPage.tsx`, `src/pages/AdsbItemPage.tsx` (`/adsb/item/:id`),
-  `src/components/adsb/*` (`useAdsbData` loads everything and derives lines).
+  `src/components/adsb/*` (`useAdsbData` loads everything and derives lines;
+  `RecordImportDialog.tsx` is the import preview).
+- `tools/adsb-seeding/` — Claude's seeding scripts (Python, outside the app;
+  README there): Daher index parser + `socata_index.json`, the OY-CDJ
+  workbook builder (records, answers from AMS, holds) and the questions PDF.
+- Seeding material (untracked, `temp/`): `oy_cdj_compliance_record.xlsx`
+  (AMS export), `Documentation.html` + `Documentation_files/` (Daher TB SB
+  index), `oy_cdj_questions.pdf` (SEP's questions), `oy_cdj_import.xlsx`
+  (the workbook to import, once built).
 - Firestore (members only, see `firestore.rules`): `adsbItems`,
   `adsbAssessments` (no delete), `fleetRegister/{tail}`, `fleetComponents`.
 
 ## Next: seeding phase (OY-CDJ)
 
-1. Deploy the rules, load the fleet sheet, switch tracking on for OY-CDJ.
-   Check its configuration: airframe TB-9 Tampico Club MSN 1271 (consider
-   entering the model as the TC designation, "TB 9 Tampico Club", or just
-   use "TB 9" in records — both match); engine Lycoming O-320-D2A S/N
-   L-14697-39A; prop Sensenich 74DM6S8-0-54 S/N A55854. Add appliances as
-   ADs require (magnetos, ELT, …).
-2. SEP extracts OY-CDJ's sheet from the big per-aircraft compliance overview.
-   Claude helps turn it into draft records (one per action, linked), SEP
-   reviews and enters/approves them.
-3. Complete the library for OY-CDJ's types — *all* ADs ever issued, not only
-   the adopted ones: EASA AD tool for TB 9 (incl. pre-2003 DGAC France ADs),
-   FAA for Lycoming O-320-D2A and Sensenich props, plus appliance ADs — and
-   answer every line (most will be N/A with a reason).
-4. Use the review to refine the printed list.
-5. Then switch on the next tails (OY-CDL, CDP, CDU — the other TB-9s get the
-   same records automatically; mostly S/N checks).
+1. ~~Deploy the rules, load the fleet sheet, switch tracking on for OY-CDJ.~~
+2. ~~Turn the AMS extract into records and answers.~~ Done —
+   `temp/oy_cdj_import.xlsx`. **SEP imports it** (Library → Import records);
+   the 15 lines under investigation wait in the Review list (see Status) —
+   answer them in the app, or tell Claude and it makes a small answers-only
+   workbook.
+3. Register OY-CDJ's appliances when convenient (GNS 430, magnetos,
+   carburettor, ELT P/N 2921, transponder, extinguisher). Equipment answers
+   load on the aircraft's "Fitted?" lines; once an appliance is registered,
+   its line moves to the component and the Fitted? answer shows under
+   "Answers no longer on a line" — answer the component line again (or
+   register them before importing, and the answers land on them directly).
+4. **Streamline before the next tail** (SEP asked, 2026-12-07): generalise
+   the builder — aircraft register as input instead of OY-CDJ's fixed
+   values, the curated AD details as a shared source, AMS-name matching for
+   AMS's spellings; consider a **Download library** button (same columns as
+   the import) so the builder starts from what's in the app. Target flow per
+   tail: SEP exports AMS → Claude builds the workbook + a 1–2 page questions
+   PDF → SEP answers → SEP imports. An in-app "load AMS export" without
+   Claude isn't worth it yet — the judgement calls are the work.
+5. Next tails: OY-CDL, CDP, CDU (same TB 9 records; mostly S/N checks and
+   their own answers), then the TB 10s (O-360) / TB 20s (IO-540) — engine
+   ADs were entered with "O-320" only and get widened by those workbooks.
+6. Complete the library beyond what AMS knows (EASA AD tool for TB 9 — ~50
+   old DGAC ADs couldn't be opened, subject/models from their SB; FAA for
+   Lycoming O-320 / Sensenich; appliance ADs) and refine the printed list.
 
 ## Open items / later
 
@@ -186,4 +340,9 @@ written to the aircraft's existing history log as "Components".
   data plate before its ADs are assessed.
 - Manual "add line" for an aircraft/component the matching misses (not built;
   for now widen the record's affected types).
-- Bulk entry / import of records for seeding (decide in the seeding session).
+- ~~Bulk entry / import of records for seeding~~ — built (Import records).
+- Type matching is a prefix match, so "TB 20" also reaches a "TB 200". No TB
+  200 in the fleet today; fix before one arrives (only over-reaches — extra
+  lines to answer N/A, never a missed one).
+- Third-party SBs called up by appliance ADs — own records if SEP wants them
+  (decision 12).

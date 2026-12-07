@@ -24,6 +24,7 @@ import type {
   Assessment,
   ItemLink,
   ItemStatus,
+  LinkRel,
   NaReason,
   TargetCategory,
   TargetRef,
@@ -265,6 +266,92 @@ export async function removeLink(ownerId: string, link: ItemLink): Promise<void>
   });
 }
 
+// ── Import (seeding the library from a sheet) ────────────────────────────
+
+export type ImportLink = { rel: LinkRel; to: { row: number } | { id: string } };
+export type ImportNewRecord = { row: number; input: ItemInput; links: ImportLink[] };
+export type ImportExistingUpdate = { itemId: string; links: ImportLink[]; affectedTypes: string[] };
+
+// Creates the new records (with their links) and adds missing links and
+// affected types to records already in the library. Links to sheet rows that
+// aren't being imported are dropped. A "supersedes" link marks the older
+// record superseded, as linking by hand does. Answers are written separately
+// (importAnswers), using the ids handed back here for the new records.
+export async function importRecords(
+  records: ImportNewRecord[],
+  existing: ImportExistingUpdate[],
+): Promise<{ created: number; linksAdded: number; recordsWidened: number; idByRow: Map<number, string> }> {
+  const user = requireCurrentUserCtx();
+  const idByRow = new Map<number, string>();
+  for (const r of records) idByRow.set(r.row, doc(itemsCol()).id);
+  const toId = (t: ImportLink["to"]) => ("id" in t ? t.id : (idByRow.get(t.row) ?? null));
+
+  const resolved = (links: ImportLink[]) => {
+    const out: ItemLink[] = [];
+    for (const l of links) {
+      const to = toId(l.to);
+      if (to && !out.some((o) => o.to === to && o.rel === l.rel)) out.push({ to, rel: l.rel });
+    }
+    return out;
+  };
+
+  const supersededIds = new Set<string>();
+  const newDocs = records.map((r) => {
+    const links = resolved(r.links);
+    for (const l of links) if (l.rel === "supersedes") supersededIds.add(l.to);
+    return { id: idByRow.get(r.row)!, data: normaliseItem(r.input), links };
+  });
+  const existingUpdates = existing
+    .map((e) => ({
+      id: e.itemId,
+      links: resolved(e.links),
+      types: [...new Set(e.affectedTypes.map((t) => t.trim()).filter(Boolean))],
+    }))
+    .filter((e) => e.links.length > 0 || e.types.length > 0);
+  for (const e of existingUpdates) {
+    for (const l of e.links) if (l.rel === "supersedes") supersededIds.add(l.to);
+  }
+
+  type Op = (b: ReturnType<typeof writeBatch>) => void;
+  const ops: Op[] = [];
+  const newIds = new Set(newDocs.map((d) => d.id));
+  for (const d of newDocs) {
+    ops.push((b) =>
+      b.set(itemDoc(d.id), {
+        ...d.data,
+        status: supersededIds.has(d.id) ? "superseded" : d.data.status,
+        links: d.links,
+        createdAt: serverTimestamp(),
+        createdBy: user.initials,
+        updatedAt: serverTimestamp(),
+        updatedBy: user.initials,
+      }),
+    );
+  }
+  const stamp = () => ({ updatedAt: serverTimestamp(), updatedBy: user.initials });
+  for (const e of existingUpdates) {
+    const change: Record<string, unknown> = { ...stamp() };
+    if (e.links.length) change.links = arrayUnion(...e.links);
+    if (e.types.length) change.affectedTypes = arrayUnion(...e.types);
+    ops.push((b) => b.update(itemDoc(e.id), change));
+  }
+  for (const id of supersededIds) {
+    if (!newIds.has(id)) ops.push((b) => b.update(itemDoc(id), { status: "superseded", ...stamp() }));
+  }
+
+  for (let i = 0; i < ops.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const op of ops.slice(i, i + 400)) op(batch);
+    await batch.commit();
+  }
+  return {
+    idByRow,
+    created: newDocs.length,
+    linksAdded: newDocs.reduce((n, d) => n + d.links.length, 0) + existingUpdates.reduce((n, e) => n + e.links.length, 0),
+    recordsWidened: existingUpdates.filter((e) => e.types.length > 0).length,
+  };
+}
+
 // ── Answers ──────────────────────────────────────────────────────────────
 
 export type AnswerInput = {
@@ -280,22 +367,32 @@ export type AnswerTarget = {
   tail: string;
 };
 
-// Records one answer on one or more lines. A line that already has an answer
-// keeps the old one in its history.
-export async function saveAnswers(
-  targets: AnswerTarget[],
-  answer: AnswerInput,
-  existing: Map<string, Assessment>,
-): Promise<void> {
+// An N/A or Not adopted answer needs a reason: a listed one, or a note.
+export function answerReasonMissing(answer: AnswerInput): boolean {
+  return (
+    (answer.status === "na" || answer.status === "not-adopted") &&
+    !answer.note.trim() &&
+    (!answer.reason || answer.reason === "other")
+  );
+}
+
+type AnswerWrite = {
+  itemId: string;
+  revision: string; // the record's revision the answer is given against
+  target: TargetRef;
+  tail: string;
+  answer: AnswerInput;
+};
+
+// Writes answers in batches. A line that already has an answer keeps the old
+// one in its history.
+async function writeAnswers(writes: AnswerWrite[], existing: Map<string, Assessment>): Promise<void> {
   const user = requireCurrentUserCtx();
-  if ((answer.status === "na" || answer.status === "not-adopted") && !answer.note.trim() && (!answer.reason || answer.reason === "other")) {
-    throw new Error("Give the reason it doesn't apply / isn't adopted.");
-  }
   const now = Timestamp.now();
-  for (let i = 0; i < targets.length; i += 400) {
+  for (let i = 0; i < writes.length; i += 400) {
     const batch = writeBatch(db);
-    for (const t of targets.slice(i, i + 400)) {
-      const id = assessmentId(t.item.id, t.target);
+    for (const w of writes.slice(i, i + 400)) {
+      const id = assessmentId(w.itemId, w.target);
       const prev = existing.get(id);
       const history: AnswerVersion[] = prev ? [...prev.history] : [];
       if (prev && prev.at) {
@@ -309,16 +406,17 @@ export async function saveAnswers(
           at: prev.at,
         });
       }
+      const a = w.answer;
       batch.set(answerDoc(id), {
-        itemId: t.item.id,
-        targetType: t.target.type,
-        targetId: t.target.id,
-        tail: t.tail,
-        status: answer.status,
-        reason: answer.status === "na" ? (answer.reason ?? "other") : null,
-        note: answer.note.trim(),
-        ref: answer.status === "complied" ? answer.ref.trim() : "",
-        revision: t.item.revision,
+        itemId: w.itemId,
+        targetType: w.target.type,
+        targetId: w.target.id,
+        tail: w.tail,
+        status: a.status,
+        reason: a.status === "na" ? (a.reason ?? "other") : null,
+        note: a.note.trim(),
+        ref: a.status === "complied" ? a.ref.trim() : "",
+        revision: w.revision,
         by: user.initials,
         at: now,
         history,
@@ -326,4 +424,36 @@ export async function saveAnswers(
     }
     await batch.commit();
   }
+}
+
+// Records one answer on one or more lines.
+export async function saveAnswers(
+  targets: AnswerTarget[],
+  answer: AnswerInput,
+  existing: Map<string, Assessment>,
+): Promise<void> {
+  if (answerReasonMissing(answer)) throw new Error("Give the reason it doesn't apply / isn't adopted.");
+  await writeAnswers(
+    targets.map((t) => ({ itemId: t.item.id, revision: t.item.revision, target: t.target, tail: t.tail, answer })),
+    existing,
+  );
+}
+
+export type ImportAnswer = {
+  itemId: string;
+  revision: string;
+  target: TargetRef;
+  tail: string;
+  answer: AnswerInput;
+};
+
+// Answers read from an import sheet (e.g. an aircraft's AMS compliance
+// history), one per line, stamped with the importing person's initials — by
+// importing, they give them. Lines that already had an answer are left out by
+// the import preview; any that slipped in keep the old answer in history.
+export async function importAnswers(answers: ImportAnswer[], existing: Map<string, Assessment>): Promise<number> {
+  const bad = answers.find((a) => answerReasonMissing(a.answer));
+  if (bad) throw new Error("An N/A or Not adopted answer has no reason.");
+  await writeAnswers(answers, existing);
+  return answers.length;
 }

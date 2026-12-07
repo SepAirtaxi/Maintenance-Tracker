@@ -36,6 +36,7 @@ export type AdAuthority =
   | "DGAC"
   | "ENAC"
   | "LBA"
+  | "SLV"
   | "CAA"
   | "Other";
 

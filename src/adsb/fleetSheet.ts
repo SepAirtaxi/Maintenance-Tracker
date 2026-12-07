@@ -15,7 +15,7 @@ import { compareComponents, POSITION_LABEL } from "./matching";
 
 type ExcelJSModule = typeof import("exceljs");
 
-async function loadExcel(): Promise<ExcelJSModule> {
+export async function loadExcel(): Promise<ExcelJSModule> {
   const mod = await import("exceljs");
   return (mod as unknown as { default?: ExcelJSModule }).default ?? mod;
 }
@@ -56,7 +56,7 @@ export type SheetRow = {
   remarks: string;
 };
 
-function cellText(v: unknown): string {
+export function cellText(v: unknown): string {
   if (v == null) return "";
   if (typeof v === "object") {
     const o = v as { text?: unknown; result?: unknown; richText?: { text: string }[] };

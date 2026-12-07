@@ -13,7 +13,8 @@ import type {
 // and upper-cased, so "TB 9", "TB-9" and "TB9 Tampico Club" line up, and
 // "P.68" covers "P.68B", "P.68C" and "P.68 Observer". A pattern matches a
 // designation that *starts with* it; `*` stands for anything in between
-// ("IO-360-*1B6").
+// ("IO-360-*1B6"), and `*` on its own for any designation at all (e.g. an AD
+// on propellers overhauled by a given shop, whatever the model).
 
 export function normaliseDesignation(s: string): string {
   return s.toUpperCase().replace(/[\s.\-/_]/g, "");
@@ -21,7 +22,7 @@ export function normaliseDesignation(s: string): string {
 
 function patternToRegex(pattern: string): RegExp | null {
   const parts = pattern.split("*").map(normaliseDesignation);
-  if (parts.every((p) => p === "")) return null;
+  if (parts.every((p) => p === "")) return pattern.includes("*") ? /^/ : null;
   const esc = parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   return new RegExp(`^${esc.join(".*")}`);
 }

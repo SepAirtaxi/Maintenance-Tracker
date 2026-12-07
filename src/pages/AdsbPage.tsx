@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Download, FileSpreadsheet, Plus } from "lucide-react";
+import { Download, FileSpreadsheet, Plus, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ import ReviewList, { reviewLines } from "@/components/adsb/ReviewList";
 import AnswerDialog from "@/components/adsb/AnswerDialog";
 import ItemFormDialog, { blankItem } from "@/components/adsb/ItemFormDialog";
 import FleetSheetImportDialog from "@/components/adsb/FleetSheetImportDialog";
+import RecordImportDialog from "@/components/adsb/RecordImportDialog";
 import ComponentFormDialog from "@/components/adsb/ComponentFormDialog";
 import { ComponentKindIcon } from "@/components/adsb/icons";
 import { ErrorNote } from "@/components/adsb/formKit";
@@ -34,6 +35,7 @@ export default function AdsbPage() {
   const [answering, setAnswering] = useState<LineView[]>([]);
   const [newItem, setNewItem] = useState<ItemInput | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [recordImportOpen, setRecordImportOpen] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -120,6 +122,10 @@ export default function AdsbPage() {
               </>
             ) : (
               <>
+                <Button variant="outline" onClick={() => setRecordImportOpen(true)}>
+                  <Upload className="h-4 w-4" />
+                  Import records
+                </Button>
                 <Button variant="outline" onClick={() => openNew("SB")}>
                   <Plus className="h-4 w-4" />
                   New SB
@@ -195,6 +201,7 @@ export default function AdsbPage() {
         onSaved={(id) => id && navigate(`/adsb/item/${id}`)}
       />
       <FleetSheetImportDialog open={importOpen} onOpenChange={setImportOpen} data={data} />
+      <RecordImportDialog open={recordImportOpen} onOpenChange={setRecordImportOpen} data={data} />
     </div>
   );
 }

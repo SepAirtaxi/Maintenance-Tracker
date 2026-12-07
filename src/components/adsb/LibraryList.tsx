@@ -51,7 +51,8 @@ export default function LibraryList({ data, onNew }: Props) {
     );
     const map = new Map<string, Group>();
     for (const i of visible) {
-      const key = `${i.kind}|${normaliseDesignation(i.number)}`;
+      // Source is part of the key: two makers' SBs can share a number.
+      const key = `${i.kind}|${itemSource(i).toLowerCase()}|${normaliseDesignation(i.number)}`;
       const g = map.get(key) ?? { key, items: [] };
       g.items.push(i);
       map.set(key, g);
