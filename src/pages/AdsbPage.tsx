@@ -70,8 +70,6 @@ export default function AdsbPage() {
       sbs: inForce.filter((i) => i.kind === "SB").length,
       tracked: data.ctx.trackedTails.length,
       pistons,
-      notAssessed: lines.filter((l) => l.state === "not-assessed").length,
-      reassess: lines.filter((l) => l.state === "reassess").length,
       open: lines.filter((l) => l.state === "open").length,
     };
   }, [data]);
@@ -140,28 +138,44 @@ export default function AdsbPage() {
         </div>
       </header>
 
-      <div className="grid grid-cols-3 divide-x divide-foreground/10 border border-foreground/20 bg-card sm:grid-cols-6">
-        <Tile label="ADs in force" value={summary.ads} />
-        <Tile label="SBs in force" value={summary.sbs} />
-        <Tile label="Tracked aircraft" value={`${summary.tracked}/${summary.pistons}`} hint="of the piston fleet" />
-        <Tile label="Not assessed" value={summary.notAssessed} tone={summary.notAssessed ? "yellow" : undefined} />
-        <Tile label="Re-assess" value={summary.reassess} tone={summary.reassess ? "yellow" : undefined} />
-        <Tile label="Open" value={summary.open} tone={summary.open ? "red" : undefined} />
+      {/* Tabs + one quiet line of fleet figures. What needs a person shows
+          on the Review tab's count (yellow; red when a line is Open). */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Tabs value={view} onValueChange={(v) => setView(v as View)}>
+          <TabsList>
+            <TabsTrigger value="library" className="gap-1.5">
+              Library <TabCount n={data.items.length} />
+            </TabsTrigger>
+            <TabsTrigger value="aircraft" className="gap-1.5">
+              Aircraft <TabCount n={data.ownFleet.length} />
+            </TabsTrigger>
+            <TabsTrigger value="review" className="gap-1.5">
+              Review{" "}
+              {reviewCount > 0 ? (
+                <span
+                  title={summary.open ? `${summary.open} open` : undefined}
+                  className={cn(
+                    "inline-flex h-4 min-w-[1.1rem] items-center justify-center border px-1 text-[9px] font-bold leading-none tabular-nums",
+                    summary.open
+                      ? "border-sev-red-edge bg-sev-red-bg text-sev-red-fg"
+                      : "border-sev-yellow-edge bg-sev-yellow-bg text-sev-yellow-fg",
+                  )}
+                >
+                  {reviewCount}
+                </span>
+              ) : (
+                <TabCount n={0} />
+              )}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        {!data.loading && (
+          <p className="text-[12px] text-muted-foreground">
+            <Fig n={summary.ads} /> ADs and <Fig n={summary.sbs} /> SBs in force ·{" "}
+            <Fig n={summary.tracked} /> of {summary.pistons} piston aircraft tracked
+          </p>
+        )}
       </div>
-
-      <Tabs value={view} onValueChange={(v) => setView(v as View)}>
-        <TabsList>
-          <TabsTrigger value="library" className="gap-1.5">
-            Library <span className="font-mono text-[9px] opacity-70">{data.items.length}</span>
-          </TabsTrigger>
-          <TabsTrigger value="aircraft" className="gap-1.5">
-            Aircraft <span className="font-mono text-[9px] opacity-70">{data.ownFleet.length}</span>
-          </TabsTrigger>
-          <TabsTrigger value="review" className="gap-1.5">
-            Review <span className="font-mono text-[9px] opacity-70">{reviewCount}</span>
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
 
       <ErrorNote>{data.error ?? exportError}</ErrorNote>
 
@@ -206,30 +220,12 @@ export default function AdsbPage() {
   );
 }
 
-function Tile({
-  label,
-  value,
-  tone,
-  hint,
-}: {
-  label: string;
-  value: number | string;
-  tone?: "red" | "yellow";
-  hint?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex flex-col gap-1 px-4 py-2.5",
-        tone === "red" && "bg-sev-red-bg text-sev-red-fg",
-        tone === "yellow" && "bg-sev-yellow-bg text-sev-yellow-fg",
-      )}
-      title={hint}
-    >
-      <span className={cn("label-eyebrow", tone && "text-current opacity-80")}>{label}</span>
-      <span className="readout text-2xl font-bold leading-none">{value}</span>
-    </div>
-  );
+function TabCount({ n }: { n: number }) {
+  return <span className="text-[10px] tabular-nums opacity-70">{n}</span>;
+}
+
+function Fig({ n }: { n: number }) {
+  return <span className="font-semibold tabular-nums text-foreground">{n}</span>;
 }
 
 function AircraftPicker({

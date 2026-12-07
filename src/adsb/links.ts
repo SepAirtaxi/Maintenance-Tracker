@@ -130,3 +130,39 @@ export function partSiblings(
   }
   return result;
 }
+
+// ── Families ─────────────────────────────────────────────────────────────
+// Records joined by any link, directly or through others — every step of an
+// AD, the SBs it calls up, what it superseded (AD 2018-0030: its steps,
+// SB 10-081-57 and DGAC F-1994-264). Gives each linked record its family's
+// id; records with no links are left out.
+export function linkFamilies(items: AdsbItem[]): Map<string, string> {
+  const parent = new Map(items.map((i) => [i.id, i.id]));
+  const find = (x: string): string => {
+    let r = x;
+    while (parent.get(r) !== r) r = parent.get(r)!;
+    // Shorten the path for the next lookup.
+    while (parent.get(x) !== r) {
+      const next = parent.get(x)!;
+      parent.set(x, r);
+      x = next;
+    }
+    return r;
+  };
+  for (const i of items) {
+    for (const l of i.links) {
+      if (!parent.has(l.to)) continue;
+      const a = find(i.id);
+      const b = find(l.to);
+      if (a !== b) parent.set(a, b);
+    }
+  }
+  const size = new Map<string, number>();
+  for (const i of items) size.set(find(i.id), (size.get(find(i.id)) ?? 0) + 1);
+  const out = new Map<string, string>();
+  for (const i of items) {
+    const root = find(i.id);
+    if ((size.get(root) ?? 0) > 1) out.set(i.id, root);
+  }
+  return out;
+}

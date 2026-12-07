@@ -14,6 +14,7 @@ import { db } from "@/lib/firebase";
 import { requireCurrentUserCtx } from "@/lib/currentUser";
 import { linkStorage, type LinkChoice } from "@/adsb/links";
 import { assessmentId } from "@/adsb/matching";
+import { fromLegacyRef } from "@/adsb/compliance";
 import type {
   ActionType,
   AdAuthority,
@@ -22,6 +23,7 @@ import type {
   AnswerStatus,
   AnswerVersion,
   Assessment,
+  ComplianceDetails,
   ItemLink,
   ItemStatus,
   LinkRel,
@@ -74,16 +76,28 @@ function docToItem(id: string, d: Record<string, unknown>): AdsbItem {
 }
 
 function docToAnswer(id: string, d: Record<string, unknown>): Assessment {
+  const status = (d.status as AnswerStatus) ?? "open";
+  const ref = str(d.ref);
+  const wo = str(d.wo);
+  const doneDate = str(d.doneDate);
+  const doneTtaf = typeof d.doneTtaf === "number" ? d.doneTtaf : null;
+  // Seeding-era answers hold AMS's date/TTAF as reference text — read them
+  // as details (see adsb/compliance.ts).
+  const legacy =
+    status === "complied" && !wo && !doneDate && doneTtaf == null ? fromLegacyRef(ref) : null;
   return {
     id,
     itemId: str(d.itemId),
     targetType: (d.targetType as Assessment["targetType"]) ?? "aircraft",
     targetId: str(d.targetId),
     tail: str(d.tail),
-    status: (d.status as AnswerStatus) ?? "open",
+    status,
     reason: (d.reason as NaReason | null) ?? null,
     note: str(d.note),
-    ref: str(d.ref),
+    ref: legacy?.ref ?? ref,
+    wo,
+    doneDate: legacy?.doneDate ?? doneDate,
+    doneTtaf: legacy ? legacy.doneTtaf : doneTtaf,
     revision: str(d.revision),
     by: str(d.by),
     at: (d.at as Timestamp | null) ?? null,
@@ -359,6 +373,11 @@ export type AnswerInput = {
   reason: NaReason | null;
   note: string;
   ref: string;
+  // Complied only — see ComplianceDetails. Optional so callers that don't
+  // take them (bulk N/A, quick N/A) needn't pass them.
+  wo?: string;
+  doneDate?: string;
+  doneTtaf?: number | null;
 };
 
 export type AnswerTarget = {
@@ -401,12 +420,16 @@ async function writeAnswers(writes: AnswerWrite[], existing: Map<string, Assessm
           reason: prev.reason,
           note: prev.note,
           ref: prev.ref,
+          wo: prev.wo,
+          doneDate: prev.doneDate,
+          doneTtaf: prev.doneTtaf,
           revision: prev.revision,
           by: prev.by,
           at: prev.at,
         });
       }
       const a = w.answer;
+      const complied = a.status === "complied";
       batch.set(answerDoc(id), {
         itemId: w.itemId,
         targetType: w.target.type,
@@ -415,7 +438,10 @@ async function writeAnswers(writes: AnswerWrite[], existing: Map<string, Assessm
         status: a.status,
         reason: a.status === "na" ? (a.reason ?? "other") : null,
         note: a.note.trim(),
-        ref: a.status === "complied" ? a.ref.trim() : "",
+        ref: complied ? a.ref.trim() : "",
+        wo: complied ? (a.wo ?? "").trim() : "",
+        doneDate: complied ? (a.doneDate ?? "") : "",
+        doneTtaf: complied ? (a.doneTtaf ?? null) : null,
         revision: w.revision,
         by: user.initials,
         at: now,
@@ -437,6 +463,34 @@ export async function saveAnswers(
     targets.map((t) => ({ itemId: t.item.id, revision: t.item.revision, target: t.target, tail: t.tail, answer })),
     existing,
   );
+}
+
+// Adds the work order / date / TTAF an import sheet gives to Complied
+// answers that lack them. Nothing an answer already says is changed: the
+// details only fill empty fields, the answer stays on its revision (so a
+// Re-assess stays Re-assess), and the version before goes into its history.
+// Stamped with the importing person's initials, like any change.
+export async function fillComplianceDetails(
+  fills: { answer: Assessment; details: Partial<ComplianceDetails> }[],
+  existing: Map<string, Assessment>,
+): Promise<number> {
+  const writes: AnswerWrite[] = fills.map(({ answer: a, details: d }) => ({
+    itemId: a.itemId,
+    revision: a.revision,
+    target: { type: a.targetType, id: a.targetId },
+    tail: a.tail,
+    answer: {
+      status: a.status,
+      reason: a.reason,
+      note: a.note,
+      ref: a.ref,
+      wo: a.wo || d.wo || "",
+      doneDate: a.doneDate || d.doneDate || "",
+      doneTtaf: a.doneTtaf ?? d.doneTtaf ?? null,
+    },
+  }));
+  await writeAnswers(writes, existing);
+  return writes.length;
 }
 
 export type ImportAnswer = {

@@ -369,16 +369,16 @@ export function needsAttention(state: LineState): boolean {
   return state === "not-assessed" || state === "reassess" || state === "open";
 }
 
-// A one-time record that is done wherever it applies: every line answered
-// Complied or Not applicable, at least one Complied. Kept on record, but the
-// "Hide complied one-time" switch can fold it away. For a single line (the
-// aircraft view) that is simply a one-time record answered Complied.
-export function isCompliedOnce(item: AdsbItem, states: LineState[]): boolean {
+// A line with nothing further to do: not applicable, not adopted, or
+// complied. Complied on a *repetitive* record is not counted as done — a
+// repeat can't be finished once (it belongs in the AMP), so such a line
+// stays in view rather than quietly folding away. Settled lines stay on
+// record and in the printed list; the default views just leave them out.
+export function isSettled(item: AdsbItem, state: LineState): boolean {
   return (
-    item.actionType === "one-time" &&
-    states.length > 0 &&
-    states.every((s) => s === "complied" || s === "na") &&
-    states.some((s) => s === "complied")
+    state === "na" ||
+    state === "not-adopted" ||
+    (state === "complied" && item.actionType !== "repetitive")
   );
 }
 

@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format";
 import { NA_REASON_LABEL } from "@/adsb/labels";
 import { lineHints } from "@/adsb/hints";
+import { complianceText } from "@/adsb/compliance";
 import type { SerialCheck } from "@/adsb/matching";
 import type { AdsbData, LineView } from "./useAdsbData";
 import { StatusChip } from "./StatusChip";
@@ -102,6 +103,7 @@ export default function LinesTable({
             const noteText = [reason, a?.note, a?.status === "complied" && a.ref ? `Ref: ${a.ref}` : ""]
               .filter(Boolean)
               .join(" — ");
+            const proof = a?.status === "complied" ? complianceText(a) : "";
             const isSel = selected?.has(l.key) ?? false;
             return (
               <tr
@@ -183,7 +185,8 @@ export default function LinesTable({
                   <StatusChip state={l.state} />
                 </td>
                 <td className="px-2 py-2 text-[12px] leading-snug">
-                  {noteText || <span className="text-muted-foreground">—</span>}
+                  {noteText || (!proof && <span className="text-muted-foreground">—</span>)}
+                  {proof && <div className="font-mono text-[11px] text-foreground/80">{proof}</div>}
                   {hints.map((h) => (
                     <div
                       key={`${h.lead}-${h.item.id}`}

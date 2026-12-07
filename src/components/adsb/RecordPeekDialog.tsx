@@ -15,6 +15,7 @@ import { formatDate } from "@/lib/format";
 import { isoToDmy } from "@/lib/dmy";
 import { AUTHORITIES, ITEM_STATUS_LABEL, NA_REASON_LABEL } from "@/adsb/labels";
 import { resolveLinks } from "@/adsb/links";
+import { complianceText } from "@/adsb/compliance";
 import { parseSerialRanges } from "@/adsb/matching";
 import type { AdsbItem } from "@/adsb/types";
 import type { AdsbData, LineView } from "./useAdsbData";
@@ -224,7 +225,14 @@ function Applicability({ item }: { item: AdsbItem }) {
 function PeekLine({ line: l, onAnswer }: { line: LineView; onAnswer: () => void }) {
   const a = l.answer;
   const reason = a?.status === "na" && a.reason && a.reason !== "other" ? NA_REASON_LABEL[a.reason] : "";
-  const note = [reason, a?.note, a?.status === "complied" && a.ref ? `Ref: ${a.ref}` : ""].filter(Boolean).join(" — ");
+  const note = [
+    reason,
+    a?.status === "complied" ? complianceText(a) : "",
+    a?.note,
+    a?.status === "complied" && a.ref ? `Ref: ${a.ref}` : "",
+  ]
+    .filter(Boolean)
+    .join(" — ");
   return (
     <li className="grid grid-cols-[minmax(0,10rem)_auto_minmax(0,1fr)_auto_auto] items-center gap-2.5 border-b border-foreground/10 px-2.5 py-1.5 last:border-b-0">
       <span className="flex min-w-0 items-center gap-1.5" title={`${l.title} · ${l.detail}`}>

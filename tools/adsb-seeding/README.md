@@ -16,7 +16,10 @@ one go. Background and decisions: `docs/adsb-manager.md`.
 ## How answers are worked out (SEP, 2026-12-07: AMS is the truth unless in doubt)
 
 - AMS repeat task → **Active in AMP** (note names the AMS task and interval).
-- AMS done once → **Complied**, reference = the AMS date (+ TTAF for airframe rows).
+- AMS done once → **Complied**, with AMS's date and TTAF ("Perf. Date",
+  "Perf. TTAF" — the aircraft's TTAF, so on component records too) in the
+  Answers sheet's **Done date** / **Done TTAF** columns and Reference "AMS".
+  **Work order** stays empty: AMS's export has no WO numbers (decision 18).
 - Not in AMS, but the AD that calls the SB up (or the SB an AD calls up) is →
   the same answer, "done under / through" that record.
 - Steps of a multi-step AD: on-findings steps follow the inspection they belong

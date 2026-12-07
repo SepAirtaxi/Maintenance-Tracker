@@ -5,6 +5,7 @@ import type {
   AdsbKind,
   AnswerStatus,
   Assessment,
+  ComplianceDetails,
   ItemStatus,
   LinkRel,
   NaReason,
@@ -27,6 +28,8 @@ import {
   type Line,
 } from "./matching";
 import { cellText, loadExcel } from "./fleetSheet";
+import { formatDoneDate, formatDoneTtaf, fromLegacyRef, hasCompliance } from "./compliance";
+import { parseTtafInput } from "@/lib/time";
 
 // ── Record import sheet ─────────────────────────────────────────────────
 // Library records are seeded from an Excel sheet with one row per record
@@ -478,6 +481,11 @@ export function rowState(r: RecordPlanRow): RecordRowState {
 // reaches more than one line there (two engines, say) — the S/N of the
 // component it is for. The S/N is also checked when given, so an answer
 // can't land on the wrong engine or prop.
+//
+// A Complied answer may carry its work order, date done and the aircraft's
+// TTAF then (decimal hours as AMS gives them, or HH:MM). On a line that is
+// already answered Complied, details the stored answer lacks are added —
+// nothing it already says is changed.
 
 export const ANSWER_COLUMNS = [
   { key: "record", header: "Record", width: 32 },
@@ -486,7 +494,10 @@ export const ANSWER_COLUMNS = [
   { key: "answer", header: "Answer", width: 15 },
   { key: "reason", header: "Reason", width: 22 },
   { key: "note", header: "Note", width: 70 },
-  { key: "ref", header: "Reference", width: 26 },
+  { key: "wo", header: "Work order", width: 12 },
+  { key: "doneDate", header: "Done date", width: 12 },
+  { key: "doneTtaf", header: "Done TTAF", width: 11 },
+  { key: "ref", header: "Reference", width: 16 },
   { key: "source", header: "Source", width: 30 }, // for reading; not imported
 ] as const;
 
@@ -533,15 +544,18 @@ export type AnswerPlanRow = {
   revision: string; // the record's revision the answer is given against
   line: Line | null;
   existingAnswer: Assessment | null;
+  // Already answered Complied: the work order / date / TTAF the sheet adds.
+  fill: Partial<ComplianceDetails> | null;
   problems: string[];
   notes: string[];
 };
 
-export type AnswerRowState = "new" | "answered" | "problem";
+export type AnswerRowState = "new" | "fill" | "answered" | "problem";
 
 export function answerRowState(r: AnswerPlanRow): AnswerRowState {
   if (r.problems.length) return "problem";
-  return r.existingAnswer ? "answered" : "new";
+  if (r.existingAnswer) return r.fill ? "fill" : "answered";
+  return "new";
 }
 
 const ANSWER_SHORTHAND: Record<string, AnswerStatus> = { "n/a": "na", na: "na", amp: "amp" };
@@ -571,6 +585,19 @@ function readAnswer(c: AnswerSheetRow["cells"], kind: AdsbKind, problems: string
     }
   }
   const answer: AnswerInput = { status, reason, note: (c.note ?? "").trim(), ref: (c.ref ?? "").trim() };
+  // Work order / date / TTAF — own columns, or the seeding-era reference
+  // text "AMS 10.05.2010 · TTAF 6380".
+  const wo = (c.wo ?? "").trim();
+  const doneDate = readDate(c.doneDate ?? "", "Done date", problems);
+  const ttafRaw = (c.doneTtaf ?? "").trim();
+  const doneTtaf = ttafRaw ? parseTtafInput(ttafRaw) : null;
+  if (ttafRaw && doneTtaf === null) {
+    problems.push(`Done TTAF “${ttafRaw}” isn't a TTAF (6380.2 decimal hours or 6380:12).`);
+    return null;
+  }
+  const legacy = !wo && !doneDate && doneTtaf === null ? fromLegacyRef(answer.ref) : null;
+  if (legacy) Object.assign(answer, legacy);
+  else Object.assign(answer, { wo, doneDate, doneTtaf });
   if ((status === "na" || status === "not-adopted") && !answer.note && (!reason || reason === "other")) {
     problems.push("Give the reason it doesn't apply / isn't adopted (Reason or Note).");
     return null;
@@ -614,6 +641,7 @@ export function planAnswerImport(
       revision: "",
       line: null,
       existingAnswer: null,
+      fill: null,
       problems,
       notes,
     };
@@ -685,14 +713,31 @@ export function planAnswerImport(
           if (twin !== undefined) problems.push(`Same line as answer row ${twin}.`);
           else seen.set(dupKey, r.rowNo);
           if (!item.id.startsWith("__row")) out.existingAnswer = answers.get(line.key) ?? null;
+          const ex = out.existingAnswer;
+          const an = out.answer;
+          if (ex && an && ex.status === "complied" && an.status === "complied") {
+            const fill: Partial<ComplianceDetails> = {};
+            if (!ex.wo && an.wo) fill.wo = an.wo;
+            if (!ex.doneDate && an.doneDate) fill.doneDate = an.doneDate;
+            if (ex.doneTtaf == null && an.doneTtaf != null) fill.doneTtaf = an.doneTtaf;
+            if (hasCompliance(fill)) out.fill = fill;
+            const keeps = [
+              ex.wo && an.wo && ex.wo !== an.wo && `work order ${ex.wo} (sheet: ${an.wo})`,
+              ex.doneDate && an.doneDate && ex.doneDate !== an.doneDate &&
+                `done ${formatDoneDate(ex.doneDate)} (sheet: ${formatDoneDate(an.doneDate)})`,
+              ex.doneTtaf != null && an.doneTtaf != null && ex.doneTtaf !== an.doneTtaf &&
+                `TTAF ${formatDoneTtaf(ex.doneTtaf)} (sheet: ${formatDoneTtaf(an.doneTtaf)})`,
+            ].filter(Boolean);
+            if (keeps.length) notes.push(`Keeps ${keeps.join(", ")}.`);
+          }
         }
       }
     }
     if (out.answer && out.answer.status !== "na" && (c.reason ?? "").trim()) {
       notes.push("Reason is only kept on a Not applicable answer.");
     }
-    if (out.answer && out.answer.status !== "complied" && out.answer.ref) {
-      notes.push("Reference is only kept on a Complied answer.");
+    if (out.answer && out.answer.status !== "complied" && (out.answer.ref || hasCompliance(out.answer))) {
+      notes.push("Work order, done date, TTAF and reference are only kept on a Complied answer.");
     }
     return out;
   });

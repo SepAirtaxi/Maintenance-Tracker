@@ -4,7 +4,7 @@ import { Pencil, Printer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { classifyEngineType } from "@/lib/tails";
-import { compareComponents, isCompliedOnce, naturalCompare, type LineState } from "@/adsb/matching";
+import { compareComponents, isSettled, naturalCompare, type LineState } from "@/adsb/matching";
 import type { FleetComponent } from "@/adsb/types";
 import { setAdTracking } from "@/services/fleetRegister";
 import type { AdsbData, LineView } from "./useAdsbData";
@@ -16,7 +16,7 @@ import AdsbPrint from "./AdsbPrint";
 import { StateTally } from "./StatusChip";
 import { ComponentKindIcon } from "./icons";
 import { ErrorNote, ZoneLabel } from "./formKit";
-import { useHideCompliedOnce } from "./useStoredState";
+import { useHideSettled } from "./useStoredState";
 
 export type LineGroup = {
   key: string;
@@ -81,7 +81,7 @@ export default function AircraftPanel({ tail, data, onAnswer }: Props) {
     preset: ComponentPreset | null;
   } | null>(null);
   const [showInactive, setShowInactive] = useState(false);
-  const [hideDone, setHideDone] = useHideCompliedOnce();
+  const [hideDone, setHideDone] = useHideSettled();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,16 +104,16 @@ export default function AircraftPanel({ tail, data, onAnswer }: Props) {
     [data.components, tail],
   );
   const rawGroups = useMemo(() => groupLinesForTail(tail, data, showInactive), [tail, data, showInactive]);
-  // One-time records answered Complied fold away when the switch is on
-  // (shared with the Library); the printed list always carries them.
+  // Lines that are done or don't apply (isSettled) fold away when the
+  // switch is on; the printed list always carries them.
   const doneCount = useMemo(
-    () => rawGroups.reduce((n, g) => n + g.lines.filter((l) => isCompliedOnce(l.item, [l.state])).length, 0),
+    () => rawGroups.reduce((n, g) => n + g.lines.filter((l) => isSettled(l.item, l.state)).length, 0),
     [rawGroups],
   );
   const groups = useMemo(
     () =>
       rawGroups.map((g) => {
-        const lines = hideDone ? g.lines.filter((l) => !isCompliedOnce(l.item, [l.state])) : g.lines;
+        const lines = hideDone ? g.lines.filter((l) => !isSettled(l.item, l.state)) : g.lines;
         return { ...g, lines, hidden: g.lines.length - lines.length };
       }),
     [rawGroups, hideDone],
@@ -252,11 +252,11 @@ export default function AircraftPanel({ tail, data, onAnswer }: Props) {
                 <button
                   type="button"
                   onClick={() => setHideDone((v) => !v)}
-                  title="One-time ADs/SBs answered Complied — kept on record and in the printed list"
+                  title="Lines answered Complied, Not applicable or Not adopted — kept on record and in the printed list"
                   className="text-[10px] font-semibold uppercase tracking-spec text-muted-foreground hover:text-foreground"
                 >
-                  {hideDone ? "Show" : "Hide"} complied one-time{" "}
-                  <span className="font-mono text-[9px] opacity-70">{doneCount}</span>
+                  {hideDone ? "Show" : "Hide"} done & N/A{" "}
+                  <span className="tabular-nums opacity-70">{doneCount}</span>
                 </button>
                 <button
                   type="button"
@@ -288,14 +288,14 @@ export default function AircraftPanel({ tail, data, onAnswer }: Props) {
                   <span className="truncate font-mono text-[11px] text-muted-foreground">{g.detail}</span>
                   {g.hidden > 0 && (
                     <span className="ml-auto shrink-0 whitespace-nowrap text-[10px] text-muted-foreground">
-                      {g.hidden} complied one-time hidden
+                      {g.hidden} done or N/A hidden
                     </span>
                   )}
                 </div>
                 <LinesTable
                   lines={g.lines}
                   data={data}
-                  empty="All complied one-time — hidden."
+                  empty="Everything here is done or doesn’t apply — hidden."
                   showItem
                   selected={selected}
                   onSelectedChange={setSelected}

@@ -13,6 +13,7 @@ import {
   ANSWER_LABEL,
 } from "@/adsb/labels";
 import { resolveLinks, type ResolvedLink } from "@/adsb/links";
+import { complianceText } from "@/adsb/compliance";
 import { lineState, parseSerialRanges } from "@/adsb/matching";
 import type { AdsbItem, Assessment } from "@/adsb/types";
 import { removeLink, saveAnswers, type ItemInput } from "@/services/adsb";
@@ -432,7 +433,13 @@ function OrphanTable({
             <span className="w-72 truncate font-mono">{where}</span>
             <StatusChip state={lineState(item, a)} />
             <span className="flex-1 truncate text-muted-foreground">
-              {[a.status === "na" && a.reason ? NA_REASON_LABEL[a.reason] : ANSWER_LABEL[a.status], a.note].filter(Boolean).join(" — ")}
+              {[
+                a.status === "na" && a.reason ? NA_REASON_LABEL[a.reason] : ANSWER_LABEL[a.status],
+                a.status === "complied" ? complianceText(a) : "",
+                a.note,
+              ]
+                .filter(Boolean)
+                .join(" — ")}
             </span>
             <span className="font-mono text-[11px] text-muted-foreground">
               {a.by} {formatDate(a.at)}

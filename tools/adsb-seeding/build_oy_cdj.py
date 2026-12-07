@@ -11,6 +11,7 @@ parsed by parse_socata.py), and AD details read from EASA's AD tool / AD PDFs
 `hold` (the question number in the questions PDF) and are left out unless
 --include-held is given. See README.md.
 """
+import datetime
 import json
 import re
 import sys
@@ -603,7 +604,9 @@ def from_ams(rows, cat):
         return None
     last = done[-1]
     ref = f"AMS {dmy(last['date'])}"
-    if cat == "Airframe" and last["ttaf"]:
+    # Perf. TTAF is the aircraft's TTAF, so it goes with engine / prop /
+    # appliance answers too (SEP 2026-12-07: WO, date and TTAF on the list).
+    if last["ttaf"]:
         ref += f" · TTAF {last['ttaf']}"
     note = f"AMS: '{last['name']}' accomplished" + (" (2010 AMS take-on entry)" if last["date"] in TAKE_ON else "") + "."
     if len(done) > 1:
@@ -827,7 +830,23 @@ m.freeze_panes = "A2"
 INCLUDE_HELD = "--include-held" in sys.argv
 an = wb.create_sheet("Answers", 1)
 A_COLS = [("Record", 32), ("Aircraft", 10), ("S/N", 14), ("Answer", 15), ("Reason", 22), ("Note", 70),
-          ("Reference", 26), ("Source", 34)]
+          ("Work order", 12), ("Done date", 12), ("Done TTAF", 11), ("Reference", 16), ("Source", 34)]
+AMS_REF = re.compile(r"^AMS (\d{2})\.(\d{2})\.(\d{4})(?: · TTAF (\d+(?:\.\d+)?))?$")
+
+
+def compliance_cells(a):
+    """Work order, done date, done TTAF, reference for a Complied answer.
+    The internal "AMS dd.mm.yyyy · TTAF n" text is split into its own
+    columns (AMS has no work order numbers)."""
+    if a["answer"] != DONE:
+        return ["", None, None, ""]
+    ref = a.get("ref", "")
+    m = AMS_REF.match(ref)
+    if not m:
+        return ["", None, None, ref]
+    done = datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+    ttaf = float(m.group(4)) if m.group(4) else None
+    return ["", done, ttaf, "AMS"]
 an.append([h for h, _ in A_COLS])
 written = held = 0
 for r in records:
@@ -842,13 +861,17 @@ for r in records:
               "link": "Carried across the AD–SB link",
               "override": "Decided in the seeding review" + (f" (question {a['hold']})" if a.get("hold") else "")}[a["via"]]
     an.append([r["record"], TAIL, CDJ_SN.get(line, ""), a["answer"], a.get("reason", ""), a["note"],
-               a.get("ref", "") if a["answer"] == DONE else "", source])
+               *compliance_cells(a), source])
     written += 1
 for c in an[1]:
     c.font = Font(bold=True, color="FFFFFF")
     c.fill = hdr
 for i, (_, w) in enumerate(A_COLS, start=1):
     an.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
+done_col = [h for h, _ in A_COLS].index("Done date") + 1
+for row in an.iter_rows(min_row=2, min_col=done_col, max_col=done_col):
+    for c in row:
+        c.number_format = "DD.MM.YYYY"
 for row in an.iter_rows(min_row=2):
     for c in row:
         c.alignment = Alignment(vertical="top", wrap_text=True)

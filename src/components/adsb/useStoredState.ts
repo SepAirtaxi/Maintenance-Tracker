@@ -30,8 +30,8 @@ export function useStoredState<T>(
   return [value, setValue] as const;
 }
 
-// SEP's usual view: one-time ADs/SBs already complied are folded away.
-// Shared by the Library and the Aircraft view; on by default.
-export function useHideCompliedOnce() {
-  return useStoredState("adsb.hideCompliedOnce", true);
+// Aircraft view: lines that are done or don't apply (see isSettled) are
+// folded away by default. Remembered per browser.
+export function useHideSettled() {
+  return useStoredState("adsb.hideSettled", true);
 }

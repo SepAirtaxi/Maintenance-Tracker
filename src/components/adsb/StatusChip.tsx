@@ -76,12 +76,14 @@ export function StateTally({
           key={s}
           title={LINE_STATE_LABEL[s]}
           className={cn(
-            "inline-flex h-[18px] items-center gap-1 border px-1 font-mono text-[9px] font-semibold uppercase tracking-stamp",
+            "inline-flex h-[18px] items-center gap-1 border px-1.5 text-[9px] font-semibold uppercase leading-none tracking-spec",
             STATE_TONE[s],
           )}
         >
-          {counts.get(s)}
-          <span className="font-sans tracking-spec">{SHORT[s]}</span>
+          {/* Same font as the label (tabular digits) so the two share a
+              baseline — a mono number beside small caps sat off-centre. */}
+          <span className="font-bold tabular-nums">{counts.get(s)}</span>
+          {SHORT[s]}
         </span>
       ))}
     </span>

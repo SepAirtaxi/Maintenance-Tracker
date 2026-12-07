@@ -6,32 +6,67 @@ Newest status at the top of "Status"; decisions are kept with their dates.
 
 ## Status
 
-- **2026-12-07 (UI round, SEP's first three UI notes) — built, typecheck +
+- **2026-12-07 (round 3, SEP's notes after the first print) — built,
+  typecheck + production build pass, not yet clicked through.**
+  1. **Work order / date / TTAF on Complied answers** (decision 18): Answer
+     dialog fields (TTAF with "use current" and the 30-day history picker,
+     as the close-event dialog; only when the lines are on one aircraft),
+     shown under the note on screen and as three columns on the printed
+     list. OY-CDJ's imported answers already had AMS's date (+ TTAF on
+     airframe records) as reference text "AMS dd.mm.yyyy · TTAF n" — they
+     are **read as details** with reference "AMS" (`adsb/compliance.ts`,
+     like the bookings' legacy eventId), so the 119 airframe ones show date
+     + TTAF straight away. The 40 engine/appliance ones lacked TTAF:
+     **`temp/oy_cdj_import.xlsx` was rebuilt** with Work order / Done date /
+     Done TTAF columns (TTAF now on every record — it is the aircraft's);
+     records and every answer's status/reason/note are unchanged. **SEP
+     re-imports it** → those rows show "Adds details" (TTAF), the rest
+     "Already answered". AMS has no WO numbers — entered by hand.
+  2. **Print list sheet 1 empty — fixed** (sections were held whole; see
+     "Print").
+  3. **Library → "Linked groups"** switch (right of the toolbar): records
+     joined by any link (`linkFamilies` in `links.ts`) sit together in a
+     frame named after its AD (88 families on OY-CDJ's library: 75 pairs,
+     AD 2018-0030's 11), frames packed side by side; members outside the
+     current Show/filters fold into "+N more" per frame; unlinked records
+     follow. Tiles moved to `RecordTile.tsx`.
+- **2026-12-07 (UI rounds 1–2, SEP's first UI notes) — built, typecheck +
   production build pass, not yet clicked through in a browser.**
-  1. **Hide complied one-time** — switch on the Library and the Aircraft
-     view (one shared setting, on by default, remembered in the browser).
-     Library: a one-time record folds away when every line is Complied or
-     N/A with at least one Complied (`isCompliedOnce` in `matching.ts`);
-     Aircraft view: each one-time line answered Complied. Records N/A
-     everywhere stay visible (SEP only asked for complied — offer to
-     include). The printed list always carries everything. Library also
-     got an **action-type filter** (only the types present).
-  2. **ID box** — `IdBox` (solid AD/SB block · number · revision cell) in
-     `components/adsb/IdBox.tsx`, with `ActionTag`, `CategoryMark`,
-     `ItemRef`. Colours `--ad-*` (emerald) / `--sb-*` (cobalt) in
-     `index.css`, chosen clear of the complied mint and the navy tail stamp.
-     Used everywhere a record is named on screen; **not** in the printed
-     list (colours don't reliably print) or the import preview (shows the
-     sheet's own record names).
-  3. **Library as a tile grid** — one tile per record (ID box, issuer,
-     written-against, subject ×2 lines, action type, a chip per line),
-     sectioned ADs / SBs, parts of one AD side by side. Click → quick-look
-     dialog (`RecordPeekDialog`: action, applicability, links — click to
-     hop —, fleet lines with Answer, "Open record"). Library filters are
-     kept for the tab's session. The Aircraft view is still a table —
-     tiles there only if SEP asks.
-  **Next session:** SEP's feedback on this round, then the seeding
-  follow-ups below.
+  - **ID box** — `IdBox` (solid AD/SB block · number · revision cell) in
+    `components/adsb/IdBox.tsx`, with `ActionTag`, `CategoryMark`,
+    `ItemRef`. Colours `--ad-*` (emerald) / `--sb-*` (cobalt) in
+    `index.css`, clear of the complied mint and the navy tail stamp. Used
+    everywhere a record is named on screen; **not** in the printed list
+    (colours don't reliably print) or the import preview (sheet names).
+  - **Library = tile grid** — one tile per record (ID box, issuer,
+    written-against, subject ×2 lines, action type, a chip per line),
+    sections ADs / SBs, parts of one AD side by side. Click → quick look
+    (`RecordPeekDialog`: action, applicability, links — click to hop —,
+    fleet lines with Answer, "Open record").
+  - **Library header = one slim toolbar** (round 2, SEP found round 1's four
+    filter blocks + two check boxes messy): **Show** menu (Applicable
+    [default] · Needs an answer · Done or not applicable · Not on a tracked
+    aircraft · All in force · Superseded/cancelled, each with its count),
+    **+ Filter** adding one filter at a time as a removable chip (AD/SB ·
+    Against · Action · Authority/maker; counts per value), and search. A
+    search that also matches outside the current Show choice says where
+    ("Also matching in …", click to go). Kept for the tab's session.
+  - **"Done" rule** (`isSettled` in `matching.ts`): a line is done when
+    N/A, Not adopted, or Complied — except Complied on a *repetitive*
+    record (a repeat can't be finished once; stays in view as a safety
+    net). **Applicable** = in force with at least one line not done. SEP
+    asked for this first view: "all applicable and not-once entries" — I
+    also counted complied initial / terminating / on-findings as done
+    (only ~5 records); say so to SEP if questioned.
+  - **Aircraft view** has the same rule as a "Hide done & N/A" switch
+    (`useHideSettled`, on by default, remembered per browser). Still a
+    table — tiles there only if SEP asks. Printed list always complete.
+  - **Page header**: the six number tiles are gone — one line of figures
+    beside the tabs; the Review tab count turns yellow (red if any line is
+    Open). Count chips (`StateTally`) use one font so number and label
+    line up.
+  **Next session:** SEP's feedback on this, then the seeding follow-ups
+  below.
 - **2026-12-07 (seeding session, part 3) — SEP answered the questions;
   `temp/oy_cdj_import.xlsx` is ready to import.** 303 records + 183 answers
   for OY-CDJ (159 Complied · 13 Active in AMP · 11 N/A). SEP's replies: 1
@@ -109,8 +144,9 @@ a person always makes the call, stamped with initials + date.
 
 1. **No "last complied" / next-due tracking.** AMS is the compliance truth for
    done/due dates and hours. The manager states the *disposition* only. SEP
-   will not update anything when a 50 h inspection closes. The printed list
-   says compliance dates/hours are held in AMS.
+   will not update anything when a 50 h inspection closes. *Amended by
+   decision 18:* a Complied answer now carries its work order, date done and
+   TTAF as proof — still no next-due or repeat tracking.
 2. **Pistons only.** PC-12s (OY-GSB, OY-TWM) and the King Air (OY-CVW) are in
    CAMP aviation software — out of scope. They stay in the component register
    (the fleet sheet covers them) but their tracking switch is disabled.
@@ -189,6 +225,16 @@ a person always makes the call, stamped with initials + date.
     hooks (EASA AD 2007-0101 (3)). Questions to SEP go in everyday words —
     what the AD is about and one thing to look up — not references; when SEP
     doesn't know, the line is left for the Review list and the rest loads.
+18. **Complied answers carry their proof** (SEP, 2026-12-07, after seeing
+    the printed list): **work order, date done and the aircraft's TTAF
+    then** — for every Complied answer (one-time, initial, terminating …),
+    shown in their own columns on the printed list. AMS's export has the
+    date ("Perf. Date") and TTAF ("Perf. TTAF") but **no work order
+    numbers** — those are entered by hand per answer (Answer dialog), or
+    later through an import sheet (the import adds missing details to an
+    existing Complied answer, never changes one). Stored as `wo`,
+    `doneDate`, `doneTtaf` (minutes) on the answer; AMS values load as they
+    are (decision 17). Repetitive items stay "Active in AMP", timing in AMS.
 
 ## How it works (as built in round 1)
 
@@ -224,7 +270,8 @@ appliance registered (empty affected types = ask every tracked aircraft).
 **Answer per line** (no answer = *Not assessed*): Not applicable (reason from
 a list: S/N outside range, P/N not installed, model not affected, mod/SB
 already embodied, not fitted, other — "other" needs text) · Open (applies,
-neither in AMP nor complied) · Active in AMP · Complied (optional WO/date
+neither in AMP nor complied) · Active in AMP · Complied (work order, date
+done, TTAF then — decision 18 — plus an optional other reference; optional WO/date
 ref) · Not adopted (SBs only, reason required). Each answer stores the
 record's revision; a later revision makes the line **Re-assess**. Changing an
 answer keeps the old one in the answer's history. Answers are never deleted.
@@ -249,8 +296,8 @@ details (number, revision, dates, subject, status, applicability) to its
 linked parts.
 
 **Screens**: Library (tile grid, one tile per action, ADs / SBs sections,
-tail chips coloured by answer; click → quick-look dialog — see Status,
-UI round) · Aircraft (picker: tracked /
+tail chips coloured by answer; opens on "Applicable"; click → quick-look
+dialog — see Status, UI rounds) · Aircraft (picker: tracked /
 not tracked / not installed; masthead with tracking switch and Print list;
 configuration board — plan-view drawing with numbered markers, engine /
 propeller / rotor tiles at #1 LH / #2 RH, appliance tiles; the aircraft's
@@ -260,7 +307,10 @@ lines grouped per target) · Review (not assessed / re-assess / open, per tail)
 **Print**: Aircraft tab → Print list (or Ctrl+P there): AD/SB disposition list
 of the in-force records reaching that aircraft, grouped airframe / each
 component / fitted?, with snapshot time and the issuer's display name.
-Landscape. Contents to be refined after the OY-CDJ review.
+Landscape. Complied lines show Work order · Done · TTAF columns (decision
+18). Sections run across sheets (only the heading sticks to its first rows;
+rows never split; column heads repeat) — before 2026-12-07 each section was
+held whole, which left sheet 1 empty when the airframe list ran past a page.
 
 **Fleet sheet**: Load (preview per tail before saving; tails already in the
 register stay unticked; components matched on kind + position so answers stay
@@ -292,12 +342,16 @@ go Re-assess). Records are stamped with the importer's initials; a
 "supersedes" link marks the older record superseded.
 
 The same workbook may carry an **Answers** sheet (`ANSWER_COLUMNS`: Record ·
-Aircraft · S/N · Answer · Reason · Note · Reference · Source — Source for
-reading only): one answer per line. Each answer finds its record (sheet or
+Aircraft · S/N · Answer · Reason · Note · Work order · Done date · Done TTAF ·
+Reference · Source — Source for reading only; Done TTAF in decimal hours as
+AMS gives it, or HH:MM): one answer per line. Each answer finds its record (sheet or
 library) and its line on the aircraft — the S/N picks the component when the
 record reaches more than one line there, and is checked when given. Preview
-(Records | Answers switch): **New** (ticked) / **Already answered** (the line
-keeps its answer — an import never overwrites one) / **Problem** (no such
+(Records | Answers switch): **New** (ticked) / **Adds details** (ticked —
+already answered Complied, and the sheet brings a work order / date / TTAF
+the answer lacks; only empty fields are filled, the old version goes into
+the answer's history) / **Already answered** (the line keeps its answer —
+an import never overwrites one) / **Problem** (no such
 record, aircraft not tracked, doesn't reach it, wrong S/N, Not adopted on an
 AD, N/A without a reason…). An answer on a new record goes in with its record
 only. Answers are stamped with the importer's initials and the record's

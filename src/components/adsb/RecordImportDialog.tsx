@@ -23,7 +23,14 @@ import {
   type RecordPlanRow,
   type RecordRowState,
 } from "@/adsb/recordSheet";
-import { importAnswers, importRecords, type ImportAnswer, type ImportLink } from "@/services/adsb";
+import {
+  fillComplianceDetails,
+  importAnswers,
+  importRecords,
+  type ImportAnswer,
+  type ImportLink,
+} from "@/services/adsb";
+import { complianceText } from "@/adsb/compliance";
 import type { AdsbData } from "./useAdsbData";
 import { ErrorNote, Segmented } from "./formKit";
 import { StatusChip } from "./StatusChip";
@@ -46,6 +53,7 @@ const STATE_LABEL: Record<RecordRowState, string> = {
 
 const ANSWER_STATE_LABEL: Record<AnswerRowState, string> = {
   new: "New",
+  fill: "Adds details",
   answered: "Already answered",
   problem: "Problem",
 };
@@ -60,7 +68,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // compliance history, one answer per line). Shows what each row will do
 // before anything is saved: new records and answers are ticked, records
 // already in the library are never created twice (they can only gain missing
-// links and affected types), lines that already have an answer keep it, and
+// links and affected types), lines that already have an answer keep it (a
+// Complied one only gains a missing work order / date / TTAF), and
 // rows with a problem can't be imported until the sheet is fixed. Imported
 // answers carry the importing person's initials.
 export default function RecordImportDialog({ open, onOpenChange, data }: Props) {
@@ -106,7 +115,11 @@ export default function RecordImportDialog({ open, onOpenChange, data }: Props) 
       setAnswers(answerPlan);
       setFileName(file.name);
       setPicked(new Set(plan.filter((r) => rowState(r) === "new").map((r) => r.rowNo)));
-      setPickedAnswers(new Set(answerPlan.filter((r) => answerRowState(r) === "new").map((r) => r.rowNo)));
+      setPickedAnswers(
+        new Set(
+          answerPlan.filter((r) => ["new", "fill"].includes(answerRowState(r))).map((r) => r.rowNo),
+        ),
+      );
       setFilter(plan.some((r) => rowState(r) === "problem") ? "problem" : "all");
       setAnswerFilter(answerPlan.some((r) => answerRowState(r) === "problem") ? "problem" : "all");
       setView("records");
@@ -127,7 +140,7 @@ export default function RecordImportDialog({ open, onOpenChange, data }: Props) 
   }, [rows]);
 
   const answerCounts = useMemo(() => {
-    const c = { all: 0, new: 0, answered: 0, problem: 0 };
+    const c = { all: 0, new: 0, fill: 0, answered: 0, problem: 0 };
     for (const r of answers) {
       c.all++;
       c[answerRowState(r)]++;
@@ -152,6 +165,7 @@ export default function RecordImportDialog({ open, onOpenChange, data }: Props) 
   const chosenAnswers = answers.filter(
     (a) => answerRowState(a) === "new" && pickedAnswers.has(a.rowNo) && !waitsForRecord(a),
   );
+  const chosenFills = answers.filter((a) => answerRowState(a) === "fill" && pickedAnswers.has(a.rowNo));
 
   const visible = (rows ?? []).filter((r) => filter === "all" || rowState(r) === filter);
   const visibleAnswers = answers.filter((a) => answerFilter === "all" || answerRowState(a) === answerFilter);
@@ -193,7 +207,17 @@ export default function RecordImportDialog({ open, onOpenChange, data }: Props) 
         writes.push({ itemId, revision: a.revision, target: a.line.target, tail: a.line.tail, answer: a.answer });
       }
       const answered = writes.length ? await importAnswers(writes, data.answers) : 0;
-      setDone(`${recordsDone}${answered ? `; recorded ${plural(answered, "answer")}` : ""}.`);
+      const filled = chosenFills.length
+        ? await fillComplianceDetails(
+            chosenFills.map((a) => ({ answer: a.existingAnswer!, details: a.fill! })),
+            data.answers,
+          )
+        : 0;
+      setDone(
+        `${recordsDone}${answered ? `; recorded ${plural(answered, "answer")}` : ""}${
+          filled ? `; added work order / date / TTAF to ${plural(filled, "answer")}` : ""
+        }.`,
+      );
       setRows(null);
       setAnswers([]);
       setFileName("");
@@ -207,11 +231,13 @@ export default function RecordImportDialog({ open, onOpenChange, data }: Props) 
     }
   };
 
-  const nothingToDo = chosenNew.length === 0 && updates.length === 0 && chosenAnswers.length === 0;
+  const nothingToDo =
+    chosenNew.length === 0 && updates.length === 0 && chosenAnswers.length === 0 && chosenFills.length === 0;
   const importLabel = [
     chosenNew.length ? plural(chosenNew.length, "record") : "",
     updates.length ? `update ${updates.length} existing` : "",
     chosenAnswers.length ? plural(chosenAnswers.length, "answer") : "",
+    chosenFills.length ? `details on ${chosenFills.length}` : "",
   ]
     .filter(Boolean)
     .join(" + ");
@@ -224,8 +250,8 @@ export default function RecordImportDialog({ open, onOpenChange, data }: Props) 
           <DialogDescription>
             Reads a prepared workbook into the library: records (one row per action of an AD/SB) and, if it has an
             Answers sheet, an aircraft's compliance history. Records already in the library are never created twice,
-            and lines that already have an answer keep it. Imported answers carry your initials. Nothing is saved
-            until you press Import.
+            and lines that already have an answer keep it — a Complied one only gains a missing work order, date or
+            TTAF. Imported answers carry your initials. Nothing is saved until you press Import.
           </DialogDescription>
         </DialogHeader>
 
@@ -294,7 +320,9 @@ export default function RecordImportDialog({ open, onOpenChange, data }: Props) 
                 <Segmented
                   value={answerFilter}
                   onChange={setAnswerFilter}
-                  options={(["all", "new", "answered", "problem"] as const).map((f) => ({
+                  options={(["all", "new", "fill", "answered", "problem"] as const)
+                    .filter((f) => f !== "fill" || answerCounts.fill > 0)
+                    .map((f) => ({
                     value: f,
                     label: (
                       <>
@@ -376,10 +404,14 @@ export default function RecordImportDialog({ open, onOpenChange, data }: Props) 
                       return (
                         <tr key={a.rowNo} className="border-b border-foreground/10 align-top">
                           <td className="px-2 py-1.5">
-                            {state === "new" && !waits && (
+                            {(state === "new" || state === "fill") && !waits && (
                               <Tick
                                 on={pickedAnswers.has(a.rowNo)}
-                                label={`Import the answer on ${a.recordText}`}
+                                label={
+                                  state === "fill"
+                                    ? `Add the details to the answer on ${a.recordText}`
+                                    : `Import the answer on ${a.recordText}`
+                                }
                                 onClick={() => toggle(setPickedAnswers, a.rowNo)}
                               />
                             )}
@@ -403,6 +435,9 @@ export default function RecordImportDialog({ open, onOpenChange, data }: Props) 
                                   )}
                                 </div>
                                 {a.answer.note && <div>{a.answer.note}</div>}
+                                {a.answer.status === "complied" && complianceText(a.answer) && (
+                                  <div className="font-mono text-[11px]">{complianceText(a.answer)}</div>
+                                )}
                                 {a.answer.status === "complied" && a.answer.ref && (
                                   <div className="font-mono text-[11px] text-muted-foreground">Ref: {a.answer.ref}</div>
                                 )}
@@ -516,7 +551,7 @@ function AnswerStateText({ row, waits }: { row: AnswerPlanRow; waits: boolean })
   const prev = row.existingAnswer;
   return (
     <div className="space-y-0.5">
-      <StatePill tone={state === "new" ? "plain" : state === "answered" ? "quiet" : "problem"}>
+      <StatePill tone={state === "new" || state === "fill" ? "plain" : state === "answered" ? "quiet" : "problem"}>
         {ANSWER_STATE_LABEL[state]}
       </StatePill>
       {row.problems.map((p, i) => (
@@ -529,6 +564,7 @@ function AnswerStateText({ row, waits }: { row: AnswerPlanRow; waits: boolean })
           Keeps {ANSWER_LABEL[prev.status]} by <span className="font-mono">{prev.by}</span>
         </div>
       )}
+      {row.fill && <div>Adds {complianceText(row.fill)}</div>}
       {waits && row.record && "row" in row.record && (
         <div className="text-sev-yellow-fg">Goes in with record row {row.record.row}, which isn't ticked.</div>
       )}

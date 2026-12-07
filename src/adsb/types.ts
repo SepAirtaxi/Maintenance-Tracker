@@ -95,7 +95,17 @@ export type NaReason =
 export type TargetType = "aircraft" | "component";
 export type TargetRef = { type: TargetType; id: string };
 
-export type AnswerVersion = {
+// Proof of a Complied answer (SEP, 2026-12-07): the work order, the date it
+// was done and the aircraft's TTAF then (integer minutes, like every TTAF in
+// the app). Only on Complied answers; imported ones carry AMS's values.
+// Optional on history versions — older ones predate them.
+export type ComplianceDetails = {
+  wo: string;
+  doneDate: string; // YYYY-MM-DD or ""
+  doneTtaf: number | null; // minutes
+};
+
+export type AnswerVersion = Partial<ComplianceDetails> & {
   status: AnswerStatus;
   reason: NaReason | null;
   note: string;
@@ -114,7 +124,10 @@ export type Assessment = {
   status: AnswerStatus;
   reason: NaReason | null;
   note: string; // reason detail / method or option used
-  ref: string; // Complied: WO / date reference (optional)
+  ref: string; // Complied: other reference, e.g. "AMS" or a work pack (optional)
+  wo: string; // Complied: work order (optional)
+  doneDate: string; // Complied: YYYY-MM-DD done (optional)
+  doneTtaf: number | null; // Complied: aircraft TTAF when done, minutes (optional)
   revision: string; // item revision this answer was given against
   by: string; // initials
   at: Timestamp | null;
