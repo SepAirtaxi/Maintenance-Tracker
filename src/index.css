@@ -316,6 +316,35 @@
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+  /* Its sheets carry a footer: the report, tail, MSN and snapshot on the
+     left (AdsbPrint writes that text, it changes per aircraft) and
+     "Page N of N" on the right — so a signed approval page can only belong
+     to one list. Shows in Chrome / Edge; Firefox leaves the footer out. */
+  .adsb-print {
+    page: adsb-report;
+  }
+  @page adsb-report {
+    margin: 0.5cm 0.5cm 1cm;
+    @bottom-left {
+      font-family: "Inter Tight", sans-serif;
+      font-size: 7.5pt;
+      color: #000;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "Inter Tight", sans-serif;
+      font-size: 7.5pt;
+      font-weight: 600;
+      color: #000;
+    }
+  }
+  /* The report dialog closes before printing, but should its scroll lock
+     linger, every sheet still prints. White paper below the report's end
+     (the app's tinted background printed there with background graphics on). */
+  html body:has(> .adsb-print) {
+    overflow: visible !important;
+    background-color: #fff !important;
+  }
 }
 
 @layer utilities {

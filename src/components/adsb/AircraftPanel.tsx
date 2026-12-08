@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import { Pencil, Printer } from "lucide-react";
+import { FileCheck2, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { classifyEngineType } from "@/lib/tails";
@@ -12,7 +12,8 @@ import ConfigurationView from "./ConfigurationView";
 import ComponentFormDialog, { type ComponentPreset } from "./ComponentFormDialog";
 import AirframeFormDialog from "./AirframeFormDialog";
 import LinesTable from "./LinesTable";
-import AdsbPrint from "./AdsbPrint";
+import AdsbPrint, { type SignOff } from "./AdsbPrint";
+import StatusReportDialog from "./StatusReportDialog";
 import { StateTally } from "./StatusChip";
 import { ComponentKindIcon } from "./icons";
 import { ErrorNote, ZoneLabel } from "./formKit";
@@ -27,7 +28,8 @@ export type LineGroup = {
 };
 
 // Lines of one aircraft, grouped per target: airframe, then each component
-// in board order, then the "fitted?" questions.
+// in board order, then the appliance records with no matching appliance
+// registered (is one fitted?).
 export function groupLinesForTail(tail: string, data: AdsbData, includeInactive: boolean): LineGroup[] {
   const lines = data.allLines.filter(
     (l) => l.tail === tail && (includeInactive || l.item.status === "in-force"),
@@ -42,7 +44,7 @@ export function groupLinesForTail(tail: string, data: AdsbData, includeInactive:
     if (!g) {
       g =
         l.kind === "fitted"
-          ? { key, title: "Appliances — fitted?", detail: "Appliance records with no matching appliance registered", kind: "fitted", lines: [] }
+          ? { key, title: "Appliances", detail: "Appliance records with no matching appliance registered", kind: "fitted", lines: [] }
           : { key, title: l.title, detail: l.detail, kind: l.kind, lines: [] };
       groups.set(key, g);
     }
@@ -86,6 +88,10 @@ export default function AircraftPanel({ tail, data, onAnswer }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState(() => new Date());
+  const [reportOpen, setReportOpen] = useState(false);
+  // The review and approval page goes on one print only; Ctrl+P afterwards
+  // gives the plain list again.
+  const [signOff, setSignOff] = useState<SignOff | null>(null);
 
   useEffect(() => {
     setSelected(new Set());
@@ -95,9 +101,21 @@ export default function AircraftPanel({ tail, data, onAnswer }: Props) {
   // The time on the paper is the time it was printed.
   useEffect(() => {
     const stamp = () => flushSync(() => setSnapshot(new Date()));
+    const done = () => setSignOff(null);
     window.addEventListener("beforeprint", stamp);
-    return () => window.removeEventListener("beforeprint", stamp);
+    window.addEventListener("afterprint", done);
+    return () => {
+      window.removeEventListener("beforeprint", stamp);
+      window.removeEventListener("afterprint", done);
+    };
   }, []);
+
+  const printReport = (next: SignOff | null) => {
+    setSignOff(next);
+    setReportOpen(false);
+    // Let the dialog close (and hand the page its scrolling back) first.
+    window.setTimeout(() => window.print(), 200);
+  };
 
   const components = useMemo(
     () => data.components.filter((c) => c.aircraftId === tail).sort(compareComponents),
@@ -211,15 +229,17 @@ export default function AircraftPanel({ tail, data, onAnswer }: Props) {
               {reg.adTracking ? "ON" : "OFF"}
             </span>
           </button>
+        </div>
+        <div className="flex shrink-0 items-center border-l border-foreground/10 px-3">
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => setReportOpen(true)}
             disabled={!tracked}
-            title="Print the AD/SB disposition list for this aircraft"
-            className="inline-flex items-center gap-1.5 border border-foreground/25 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-spec text-foreground/80 hover:border-foreground/60 hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+            title="Print the AD/SB status report for this aircraft — as it stands, or with a review and approval page for an audit or AMP review"
+            className="inline-flex items-center gap-2 border border-primary bg-primary px-3.5 py-2 text-[11px] font-bold uppercase tracking-spec text-primary-foreground transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-40"
           >
-            <Printer className="h-3 w-3" />
-            Print list
+            <FileCheck2 className="h-3.5 w-3.5" />
+            AD/SB status report
           </button>
         </div>
       </div>
@@ -315,8 +335,22 @@ export default function AircraftPanel({ tail, data, onAnswer }: Props) {
       )}
 
       {tracked && (
-        <AdsbPrint reg={reg} groups={printGroups} snapshot={snapshot} preparedBy={profile?.displayName ?? ""} />
+        <AdsbPrint
+          reg={reg}
+          groups={printGroups}
+          snapshot={snapshot}
+          preparedBy={profile?.displayName ?? ""}
+          signOff={signOff}
+        />
       )}
+      <StatusReportDialog
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        tail={tail}
+        states={printGroups.flatMap((g) => g.lines.map((l) => l.state))}
+        reviewer={profile?.displayName ?? ""}
+        onPrint={printReport}
+      />
 
       <AirframeFormDialog open={airframeOpen} onOpenChange={setAirframeOpen} entry={reg} stored={stored} />
       <ComponentFormDialog

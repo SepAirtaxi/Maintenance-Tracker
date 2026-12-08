@@ -50,7 +50,7 @@ export default function LabelsPage() {
           Folder Labels
         </h1>
         <p className="text-sm text-muted-foreground">
-          One 90 × 50 mm label per row. Add as many as you need — they tile onto
+          One 90 × 57 mm label per row. Add as many as you need — they tile onto
           A4 pages, ready to print and cut.
         </p>
       </header>

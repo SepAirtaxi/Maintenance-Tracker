@@ -200,7 +200,7 @@ export type Line = {
   tail: string;
   kind: "airframe" | ComponentKind | "fitted";
   position: ComponentPosition;
-  title: string; // "Airframe", "Engine #1 LH", "Appliance — fitted?"
+  title: string; // "Airframe", "Engine #1 LH", "Appliance"
   detail: string; // "Lycoming O-320-D2A · S/N L-14697-39A"
   serial: string;
   matchedOn: string | null;
@@ -336,7 +336,7 @@ export function computeLines(item: AdsbItem, ctx: FleetContext): Line[] {
         tail,
         kind: "fitted",
         position: "",
-        title: "Fitted?",
+        title: "Appliance",
         detail: "No matching appliance registered on this aircraft",
         serial: "",
         matchedOn: null,

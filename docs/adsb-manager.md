@@ -6,6 +6,41 @@ Newest status at the top of "Status"; decisions are kept with their dates.
 
 ## Status
 
+- **2026-12-08 (evening) — printed list → "AD/SB status report", with a
+  review and approval page.** SEP plans to use it as the audit sheet.
+  1. **Button:** "Print list" → **AD/SB status report**, the one solid navy
+     button in the aircraft masthead (own divider, document-with-tick
+     icon). It opens `StatusReportDialog` (dispositions tally, warning when
+     lines are open / not assessed); Ctrl+P still prints the plain list.
+     The document title changed the same way ("disposition list" was our
+     word; auditors say "AD status").
+  2. **Pages:** each section's heading (Airframe, Engine #1 …, with its line
+     count) is now part of the table head, so it repeats with the column
+     heads on every sheet the section runs onto. Every sheet's footer:
+     "AD/SB status report · tail · MSN · snapshot · N lines" left, "Page N
+     of N" right (named page `adsb-report` in index.css; the left text is
+     written by `AdsbPrint`). Chrome / Edge only — Firefox leaves the footer
+     out. White paper below the report's end (the app's tinted background
+     printed there when background graphics were on).
+  3. **Review and approval page** (tick in the dialog, decision 20): purpose
+     (AMP review · Audit · Airworthiness review), review date (today),
+     Reviewed by (signed-in name, role **CAMO Support Staff**), Verified and
+     approved by (remembered, role **CAMO Engineer**) — "verified", not
+     "inspected" (SEP agreed: desk review, not an aircraft inspection). The
+     last page repeats aircraft / snapshot / line count, states the review,
+     totals every disposition and says plainly how many lines are open or
+     awaiting assessment; two signature blocks (name, role, signature, date
+     — signature and date by hand; an empty name or date prints as a line),
+     and a Remarks / findings box. For that one print only (reset after
+     printing). Nothing stored — the signed paper is the record.
+  4. **"Fitted?" wording gone** (SEP found it confusing): the section for
+     appliance records with no matching appliance registered is headed
+     **Appliances** (screen and paper), and its lines read "Appliance"
+     instead of "Fitted?" everywhere a line is named.
+  Typecheck + build pass; the report was rendered with sample lines and
+  printed to PDF in headless Chrome (6 sheets: headings repeat, footer and
+  page N of N on each, approval page last). **Not yet clicked through in
+  the app.**
 - **2026-12-08 (later) — document links (URLs).** SEP meant URLs by
   "links". Checked every record's Document link and looked up the missing
   public ones (`tools/adsb-seeding/build_urls.py` lists sources and why):
@@ -294,6 +329,14 @@ a person always makes the call, stamped with initials + date.
     lycoming.com for Lycoming SBs (and its reprints of Champion SBs). Daher
     SBs keep their mytbm.aero link (works with the company login).
 
+20. **Review and approval page** (SEP, 2026-12-08): the status report is
+    the audit sheet. For an audit / AMP review it ends on a page stating the
+    list was reviewed on a date by **CAMO Support Staff** and **verified and
+    approved** by the **CAMO Engineer** (the technical director, the
+    accountable signee), with two signature lines signed on paper. Open and
+    not-assessed lines are stated, never hidden. The signed paper is the
+    record; the app stores nothing about the sign-off.
+
 ## How it works (as built in round 1)
 
 **Library record** = one action of one AD/SB: number, revision, part /
@@ -356,19 +399,23 @@ linked parts.
 **Screens**: Library (tile grid, one tile per action, ADs / SBs sections,
 tail chips coloured by answer; opens on "Applicable"; click → quick-look
 dialog — see Status, UI rounds) · Aircraft (picker: tracked /
-not tracked / not installed; masthead with tracking switch and Print list;
+not tracked / not installed; masthead with tracking switch and AD/SB status report;
 configuration board — plan-view drawing with numbered markers, engine /
 propeller / rotor tiles at #1 LH / #2 RH, appliance tiles; the aircraft's
 lines grouped per target) · Review (not assessed / re-assess / open, per tail)
 · Record page (details, links, fleet lines, orphaned answers).
 
-**Print**: Aircraft tab → Print list (or Ctrl+P there): AD/SB disposition list
-of the in-force records reaching that aircraft, grouped airframe / each
-component / fitted?, with snapshot time and the issuer's display name.
-Landscape. Complied lines show Work order · Done · TTAF columns (decision
-18). Sections run across sheets (only the heading sticks to its first rows;
-rows never split; column heads repeat) — before 2026-12-07 each section was
-held whole, which left sheet 1 empty when the airframe list ran past a page.
+**Print**: Aircraft tab → **AD/SB status report** (dialog; or Ctrl+P there
+for the plain list): the in-force records reaching that aircraft with their
+dispositions, grouped airframe / each component / appliances not registered, with snapshot
+time and the issuer's display name. Landscape. Complied lines show Work
+order · Done · TTAF columns (decision 18). Sections run across sheets (rows
+never split; the section heading and column heads repeat on every sheet) —
+before 2026-12-07 each section was held whole, which left sheet 1 empty when
+the airframe list ran past a page. Footer on every sheet: report · tail ·
+MSN · snapshot · line count, and Page N of N (Chrome / Edge). Optional last
+page for an audit / AMP review: review statement, disposition totals, two
+signature blocks, remarks box (decision 20).
 
 **Fleet sheet**: Load (preview per tail before saving; tails already in the
 register stay unticked; components matched on kind + position so answers stay

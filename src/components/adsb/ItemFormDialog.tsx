@@ -491,7 +491,7 @@ export default function ItemFormDialog({
               {preview.length === 0 ? (
                 <p className="text-[12px] text-muted-foreground">
                   {f.category === "appliance"
-                    ? "No registered appliance matches — every tracked aircraft gets a “fitted?” line."
+                    ? "No registered appliance matches — every tracked aircraft gets an appliance line to answer."
                     : "Nothing in the fleet matches yet."}
                 </p>
               ) : (

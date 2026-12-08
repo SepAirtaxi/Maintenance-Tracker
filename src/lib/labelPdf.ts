@@ -6,11 +6,11 @@ export interface FolderLabel {
   task: string; // task description
 }
 
-// 90 x 50 mm folder label, tiled onto A4. Design echoes the app's Hangar
+// 90 x 57 mm folder label, tiled onto A4 (8 per sheet). Design echoes the app's Hangar
 // language — hairline frame, small-caps eyebrows, instrument-style WO readout
 // with a small tail stamp — while staying legible at a glance on a hard folder.
 const LABEL_W = 90;
-const LABEL_H = 50;
+const LABEL_H = 57; // was 50 until 2026-12-08 (SEP: 7 mm taller)
 const COLS = 2;
 const OUTER_X = 12; // side margin
 const GUTTER_X = 6; // gap between columns
