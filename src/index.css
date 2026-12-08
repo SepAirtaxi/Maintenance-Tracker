@@ -319,12 +319,15 @@
   /* Its sheets carry a footer: the report, tail, MSN and snapshot on the
      left (AdsbPrint writes that text, it changes per aircraft) and
      "Page N of N" on the right — so a signed approval page can only belong
-     to one list. Shows in Chrome / Edge; Firefox leaves the footer out. */
+     to one list. Shows in Chrome / Edge; Firefox leaves the footer out.
+     The footer is centred in the bottom margin, so that margin is kept
+     deep enough to lift it clear of the strip a printer can't print on
+     (at 1cm it was cut through on the office printer, SEP 2026-12-08). */
   .adsb-print {
     page: adsb-report;
   }
   @page adsb-report {
-    margin: 0.5cm 0.5cm 1cm;
+    margin: 0.8cm 0.8cm 1.8cm;
     @bottom-left {
       font-family: "Inter Tight", sans-serif;
       font-size: 7.5pt;
