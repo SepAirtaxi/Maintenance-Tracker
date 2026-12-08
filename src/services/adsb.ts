@@ -284,17 +284,27 @@ export async function removeLink(ownerId: string, link: ItemLink): Promise<void>
 
 export type ImportLink = { rel: LinkRel; to: { row: number } | { id: string } };
 export type ImportNewRecord = { row: number; input: ItemInput; links: ImportLink[] };
-export type ImportExistingUpdate = { itemId: string; links: ImportLink[]; affectedTypes: string[] };
+// url: a document link for a record that has none, "" to remove its link,
+// null to leave it.
+export type ImportExistingUpdate = { itemId: string; links: ImportLink[]; affectedTypes: string[]; url: string | null };
 
-// Creates the new records (with their links) and adds missing links and
-// affected types to records already in the library. Links to sheet rows that
+// Creates the new records (with their links) and adds missing links,
+// affected types and document links (only where there's none — or removes
+// a dead one when the sheet says so) to records already in the library. Links to sheet rows that
 // aren't being imported are dropped. A "supersedes" link marks the older
 // record superseded, as linking by hand does. Answers are written separately
 // (importAnswers), using the ids handed back here for the new records.
 export async function importRecords(
   records: ImportNewRecord[],
   existing: ImportExistingUpdate[],
-): Promise<{ created: number; linksAdded: number; recordsWidened: number; idByRow: Map<number, string> }> {
+): Promise<{
+  created: number;
+  linksAdded: number;
+  recordsWidened: number;
+  urlsAdded: number;
+  urlsRemoved: number;
+  idByRow: Map<number, string>;
+}> {
   const user = requireCurrentUserCtx();
   const idByRow = new Map<number, string>();
   for (const r of records) idByRow.set(r.row, doc(itemsCol()).id);
@@ -320,8 +330,9 @@ export async function importRecords(
       id: e.itemId,
       links: resolved(e.links),
       types: [...new Set(e.affectedTypes.map((t) => t.trim()).filter(Boolean))],
+      url: e.url === null ? null : e.url.trim(),
     }))
-    .filter((e) => e.links.length > 0 || e.types.length > 0);
+    .filter((e) => e.links.length > 0 || e.types.length > 0 || e.url !== null);
   for (const e of existingUpdates) {
     for (const l of e.links) if (l.rel === "supersedes") supersededIds.add(l.to);
   }
@@ -347,6 +358,7 @@ export async function importRecords(
     const change: Record<string, unknown> = { ...stamp() };
     if (e.links.length) change.links = arrayUnion(...e.links);
     if (e.types.length) change.affectedTypes = arrayUnion(...e.types);
+    if (e.url !== null) change.url = e.url;
     ops.push((b) => b.update(itemDoc(e.id), change));
   }
   for (const id of supersededIds) {
@@ -363,6 +375,8 @@ export async function importRecords(
     created: newDocs.length,
     linksAdded: newDocs.reduce((n, d) => n + d.links.length, 0) + existingUpdates.reduce((n, e) => n + e.links.length, 0),
     recordsWidened: existingUpdates.filter((e) => e.types.length > 0).length,
+    urlsAdded: existingUpdates.filter((e) => e.url).length,
+    urlsRemoved: existingUpdates.filter((e) => e.url === "").length,
   };
 }
 

@@ -51,8 +51,10 @@ import { parseTtafInput } from "@/lib/time";
 //
 // Enrolling the next aircraft runs its own sheet through the same import:
 // records already in the library can gain links and affected types (so they
-// reach the new aircraft's models) — never lose any, and nothing else on
-// them changes.
+// reach the new aircraft's models) — never lose any — and a document link
+// where they have none. "none" in the Document link column removes a
+// record's link (for one that no longer opens). Nothing else on them
+// changes.
 
 export const RECORD_COLUMNS = [
   { key: "record", header: "Record", width: 30 }, // for reading; not imported
@@ -208,10 +210,15 @@ export type RecordPlanRow = {
   notes: string[]; // worth knowing, don't block
   links: PlannedLink[];
   // Existing rows: links and affected types the library record doesn't
-  // have yet.
+  // have yet, and a change to its document link: a link where it has none,
+  // or "" to remove it ("none" in the sheet). null = leave it.
   newLinks: PlannedLink[];
   newTypes: string[];
+  newUrl: string | null;
 };
+
+// "none" in the Document link column: the record has no working link.
+const isNoLink = (s: string | undefined) => /^none$/i.test((s ?? "").trim());
 
 const splitList = (s: string | undefined) =>
   (s ?? "")
@@ -323,7 +330,7 @@ function rowToInput(r: RecordSheetRow, problems: string[]): ItemInput | null {
     serialRanges: splitList(c.serialRanges).join("\n"),
     conditions: splitList(c.conditions),
     applicabilityText: (c.applicabilityText ?? "").trim(),
-    url: (c.url ?? "").trim(),
+    url: isNoLink(c.url) ? "" : (c.url ?? "").trim(),
     remarks: (c.remarks ?? "").trim(),
   };
 }
@@ -359,6 +366,7 @@ export function planRecordImport(sheet: RecordSheetRow[], library: AdsbItem[]): 
       links: [],
       newLinks: [],
       newTypes: [],
+      newUrl: null,
     };
     if (input && input.number) {
       const f = fullId(input);
@@ -393,6 +401,16 @@ export function planRecordImport(sheet: RecordSheetRow[], library: AdsbItem[]): 
           row.newTypes = input.affectedTypes.filter(
             (t) => !have.has(norm(t)) && !matchDesignation(lib.affectedTypes, [t]),
           );
+          // A document link only fills an empty one — one already on the
+          // record is someone's choice, changed on the record page — unless
+          // the sheet says "none" (the record's link no longer opens).
+          const libUrl = (lib.url ?? "").trim();
+          if (isNoLink(r.cells.url)) {
+            if (libUrl) row.newUrl = "";
+          } else if (input.url && !libUrl) row.newUrl = input.url;
+          else if (input.url && libUrl !== input.url) {
+            notes.push(`The record already has a document link (${libUrl}) — the sheet's isn't applied; change it on the record page if it's better.`);
+          }
           if (lib.revision !== input.revision) {
             notes.push(
               `The library has ${lib.revision || "the original issue"}, the sheet ${input.revision || "the original issue"} — change the revision on the record page if it's new (that marks its lines Re-assess).`,

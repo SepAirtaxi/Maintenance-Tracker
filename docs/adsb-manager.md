@@ -6,6 +6,53 @@ Newest status at the top of "Status"; decisions are kept with their dates.
 
 ## Status
 
+- **2026-12-08 (later) — document links (URLs).** SEP meant URLs by
+  "links". Checked every record's Document link and looked up the missing
+  public ones (`tools/adsb-seeding/build_urls.py` lists sources and why):
+  **19 records get one** — the 9 pre-1990 FAA ADs (FAA DRS,
+  drs.faa.gov — EASA's tool has no page for them), 8 Lycoming SBs
+  (lycoming.com: 366, 388, 475, 505, 530 [Lycoming now has 530 B], 582, 632,
+  634) and both Champion magneto SBs (Lycoming's public reprints SB 660 /
+  SB 640 — Champion's own need a paid account). **App change:** Import
+  records now fills an empty Document link on a record already in the
+  library ("Adds document link"); it never replaces one (a different one
+  only gets a note). **SEP: no working link → leave it blank** (decision
+  19): "none" in the sheet's Document link removes a record's link
+  ("Removes document link"); `build_urls.py` tests every EASA link live and
+  writes "none" for the dead ones — **51 of the 74 DGAC ADs** (pre-2003;
+  EASA's tool has no page for them, no public copy found). Typecheck +
+  build pass; planner checked on the OY-CDJ workbook (70 rows "Already in
+  library": 19 add, 51 remove; second run changes nothing). **Imported
+  2026-12-08** by SEP (`temp/adsb_urls_import.xlsx`) — the library now
+  holds those links. (`temp/adsb_links_import.xlsx`, the 15 cross-links,
+  is optional and was not part of it.) Left blank: the 51 DGAC
+  ADs · Lycoming SBs 293, 367, 381, 501, 527 (old,
+  no longer published) and 630 B (not on Lycoming's site) · SLV
+  2000-230-434 · Daher SBs (mytbm.aero login). Working already: all 15 EASA
+  ADs, 23 DGAC ADs, 21 FAA ADs (EASA's copies). Side findings from DRS:
+  FAA 55-02-02 = O-320 accessory-drive adapter gasket, engines below S/N
+  612 with fixed-pitch prop (subject still "to be confirmed" in the
+  library); FAA 75-08-09 = oil pump drive shaft / impeller per SB 381B or
+  385C → added "calls up SB 381" to `temp/adsb_links_import.xlsx` (now 15
+  links on 13 records).
+- **2026-12-08 — link sweep (SEP asked: seed the links on the records so
+  far, see how many Claude finds on its own).** Read EASA's AD tool page and
+  English PDF for every AD in the library (56 of 116 exist there — the
+  pre-2003 DGAC and pre-1990 FAA ADs don't), plus the Daher SB index and
+  AMS's references. **Every "calls up" and "supersedes" these sources state
+  was already linked** (135 links from the OY-CDJ builder). New: **14
+  "Related" links on 12 records** — 9 written in the AD texts, 5 same-fix-
+  split-by-model from the Daher index (details and evidence:
+  `tools/adsb-seeding/README.md` → "Link sweep", `build_links.py`).
+  **SEP imports `temp/adsb_links_import.xlsx`** (Library → Import records):
+  all 12 rows should read "Already in library" with "Adds related …", none
+  New, no affected types added — checked against the app's import planner
+  on the OY-CDJ workbook; a second run adds nothing. No status changes (no
+  supersedes among them). Side findings: EASA lists both SB 10-013 and SB
+  10-010 under DGAC F-1981-202 and the AD text is about flap travel, so the
+  "looks odd" review note on that record can go; F-1996-142 / 143 carry
+  S/N ranges and an upholstering condition the records don't have yet.
+  Tools for the next tails: `easa_xref.py` (sweep) and `build_links.py`.
 - **2026-12-07 (end of day) — SEP: "the UI looks good for now."** Rounds
   1–3 below are accepted as the current format. **Next session (SEP opens
   it with further work):** check SEP re-imported the rebuilt
@@ -241,6 +288,11 @@ a person always makes the call, stamped with initials + date.
     existing Complied answer, never changes one). Stored as `wo`,
     `doneDate`, `doneTtaf` (minutes) on the answer; AMS values load as they
     are (decision 17). Repetitive items stay "Active in AMP", timing in AMS.
+19. **Document link = a working public copy, or blank** (SEP, 2026-12-08):
+    no working link → leave it blank. Sources: EASA's AD tool (EASA / DGAC
+    ADs, and its copies of FAA ADs), FAA DRS for FAA ADs EASA doesn't hold,
+    lycoming.com for Lycoming SBs (and its reprints of Champion SBs). Daher
+    SBs keep their mytbm.aero link (works with the company login).
 
 ## How it works (as built in round 1)
 
@@ -340,7 +392,9 @@ are for reading only. Links name the other record the way "Record" does;
 they resolve against the sheet and the library. Preview per row: **New**
 (ticked) / **Already in library** (matched on kind + authority/issuer +
 number + part; never created twice — it may only *gain* missing links and
-affected types, so enrolling the next aircraft widens what a record reaches)
+affected types, so enrolling the next aircraft widens what a record reaches,
+and a document link where it has none — never replacing one; "none" in
+Document link removes the record's link, for one that no longer opens)
 / **Problem** (missing subject, unknown authority, unresolved link, bad date…
 — can't be imported until the sheet is fixed). A revision difference with
 the library is shown, not applied (change it on the record page so its lines
@@ -381,7 +435,9 @@ by kind + issuer/authority + number (two makers' SBs can share a number).
   `RecordImportDialog.tsx` is the import preview).
 - `tools/adsb-seeding/` — Claude's seeding scripts (Python, outside the app;
   README there): Daher index parser + `socata_index.json`, the OY-CDJ
-  workbook builder (records, answers from AMS, holds) and the questions PDF.
+  workbook builder (records, answers from AMS, holds), the questions PDF, and
+  the link sweep (`easa_xref.py` → `build_links.py` → a links-only workbook)
+  and `build_urls.py` (official document URLs for records with none).
 - Seeding material (untracked, `temp/`): `oy_cdj_compliance_record.xlsx`
   (AMS export), `Documentation.html` + `Documentation_files/` (Daher TB SB
   index), `oy_cdj_questions.pdf` (SEP's questions), `oy_cdj_import.xlsx`

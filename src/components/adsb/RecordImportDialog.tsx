@@ -68,7 +68,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // compliance history, one answer per line). Shows what each row will do
 // before anything is saved: new records and answers are ticked, records
 // already in the library are never created twice (they can only gain missing
-// links and affected types), lines that already have an answer keep it (a
+// links and affected types, and a document link where they have none), lines that already have an answer keep it (a
 // Complied one only gains a missing work order / date / TTAF), and
 // rows with a problem can't be imported until the sheet is fixed. Imported
 // answers carry the importing person's initials.
@@ -152,11 +152,12 @@ export default function RecordImportDialog({ open, onOpenChange, data }: Props) 
     () => (rows ?? []).filter((r) => rowState(r) === "new" && picked.has(r.rowNo)),
     [rows, picked],
   );
-  // Records already in the library that gain links or affected types.
+  // Records already in the library that gain links, affected types or a
+  // document link.
   const updates = useMemo(
     () =>
       (rows ?? []).filter(
-        (r) => rowState(r) === "existing" && (r.newLinks.length > 0 || r.newTypes.length > 0),
+        (r) => rowState(r) === "existing" && (r.newLinks.length > 0 || r.newTypes.length > 0 || r.newUrl !== null),
       ),
     [rows],
   );
@@ -191,12 +192,22 @@ export default function RecordImportDialog({ open, onOpenChange, data }: Props) 
                 itemId: r.existing!.id,
                 links: toImportLinks(r.newLinks),
                 affectedTypes: r.newTypes,
+                url: r.newUrl,
               })),
             )
-          : { created: 0, linksAdded: 0, recordsWidened: 0, idByRow: new Map<number, string>() };
+          : {
+              created: 0,
+              linksAdded: 0,
+              recordsWidened: 0,
+              urlsAdded: 0,
+              urlsRemoved: 0,
+              idByRow: new Map<number, string>(),
+            };
       recordsDone = [
         `Imported ${plural(res.created, "record")} and ${plural(res.linksAdded, "link")}`,
         res.recordsWidened ? `widened the affected types of ${plural(res.recordsWidened, "existing record")}` : "",
+        res.urlsAdded ? `added a document link to ${plural(res.urlsAdded, "existing record")}` : "",
+        res.urlsRemoved ? `removed the dead document link from ${plural(res.urlsRemoved, "record")}` : "",
       ]
         .filter(Boolean)
         .join("; ");
@@ -249,8 +260,9 @@ export default function RecordImportDialog({ open, onOpenChange, data }: Props) 
           <DialogTitle>Import records and answers</DialogTitle>
           <DialogDescription>
             Reads a prepared workbook into the library: records (one row per action of an AD/SB) and, if it has an
-            Answers sheet, an aircraft's compliance history. Records already in the library are never created twice,
-            and lines that already have an answer keep it — a Complied one only gains a missing work order, date or
+            Answers sheet, an aircraft's compliance history. Records already in the library are never created twice
+            (they only gain missing links, and a document link where they have none — “none” removes a dead one), and
+            lines that already have an answer keep it — a Complied one only gains a missing work order, date or
             TTAF. Imported answers carry your initials. Nothing is saved until you press Import.
           </DialogDescription>
         </DialogHeader>
@@ -535,6 +547,17 @@ function StateText({ row }: { row: RecordPlanRow }) {
       {state === "existing" && row.newTypes.length > 0 && (
         <div className="text-muted-foreground">
           Adds affected types: <span className="font-mono">{row.newTypes.join(", ")}</span>
+        </div>
+      )}
+      {state === "existing" && row.newUrl && (
+        <div className="text-muted-foreground">
+          Adds document link: <span className="break-all font-mono">{row.newUrl}</span>
+        </div>
+      )}
+      {state === "existing" && row.newUrl === "" && (
+        <div className="text-muted-foreground">
+          Removes document link (no longer opens):{" "}
+          <span className="break-all font-mono line-through">{row.existing?.url}</span>
         </div>
       )}
       {row.notes.map((n, i) => (
