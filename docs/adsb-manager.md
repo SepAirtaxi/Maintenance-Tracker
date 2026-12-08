@@ -6,6 +6,92 @@ Newest status at the top of "Status"; decisions are kept with their dates.
 
 ## Status
 
+- **2026-12-08 (night) — printed review list.** SEP goes through the open
+  lines on paper with the CAMO engineer. Review tab → **Print list** (or
+  Ctrl+P there) prints the lines shown (follows the All / Not assessed /
+  Re-assess / Open filter): per aircraft (each on a new sheet), grouped per
+  target like the status report. Columns: AD / SB, subject + compliance time,
+  **Applies when** (the record's conditions and S/N ranges, plus the fitted
+  S/N's range check), **Now** (state, current answer, by / date, link hints)
+  and **Decision**: tick boxes Not applicable / Open / Active in AMP /
+  Complied (+ Not adopted on SBs) and two lines to write on. Footer: review
+  list · tails · snapshot · line count, Page N of N. Nothing stored; the
+  decisions are entered in the app afterwards. `ReviewPrint.tsx`, same print
+  set-up as the status report (`.adsb-print`, `@page adsb-report`).
+  Typecheck passes; rendered with the 17 open OY-CDJ lines from the equipment
+  workbook + a re-assess and an open sample, printed to PDF in headless Chrome
+  (2 sheets, headings repeat, footer and page numbers OK). **Not yet clicked
+  through in the app.**
+- **2026-12-08 (late, part 3) — SEP answered the equipment questions; import
+  workbook built.** `temp/oy_cdj_equipment_import.xlsx` (builder
+  `tools/adsb-seeding/build_oy_cdj_equipment.py`, curated, no inputs):
+  **36 new records, 27 reach OY-CDJ, 10 answers**, so **17 OY-CDJ lines stay
+  open** for SEP to settle in the app. Checked with the app's own import planner:
+  all 36 rows new with no problems, 20 links, every answer lands on its line.
+  1. **SEP's answers:** 2026-22-13 piston pins N/A (overhaul 31.10.2017, pins
+     before 07.01.2021; SB Lycoming 667 carries it); 98-17-11 Nelson
+     crankshafts N/A. **No "per the logbook" wording**: the previous CAMO
+     discarded all engine / prop logbooks, so there are no component
+     logbooks. Venturi (98-01-06 (a)), belts and Carling switches: loaded open,
+     SEP investigates. Altimeters **5934M-1 and 5934PD-1** are fitted (UI 5934
+     series), so 74-24-13 / 86-05-02 / 2017-04-06 stay open until the S/Ns are
+     known. Best to register both as appliances first, so the S/N check runs.
+  2. **Fleet check (SEP: "are the left-out ADs unrelated to the entire
+     fleet?" No):** 2002-12-07 reaches the TB 10s + TB 20; 2022-16-03 the
+     P.68s + BN-2 (if the magneto S/N is in range); 2003-14-03 the P.68s, TB 20
+     and R44 (Romec pumps); 2024-14-03 the TB 20 + F172M (if a GFC 500 is
+     fitted); 2026-17-10 was added as Superseded (it covered the BN-2 / TB 20 /
+     R44 engines until 24.11.2026). Appliance ADs (Kannad ELT, HAFEX, Kidde,
+     Precise Flight SVS, Pacific Scientific and Anjou 358 buckles) can't be
+     ruled out from the fleet sheet. They're in, and each tail settles its
+     own. Left out: Brackett BA-2410 (C206 / 210 STC), Schroth 2017-0225
+     (aerobatic only), Schroth 2020-0272 (Airbus airliner harness), superseded
+     PacSci issues. The workbook's "Fleet check" sheet has the list.
+  3. **Still for SEP in the app** (an import never overwrites an answer):
+     re-answer EASA 2019-0235 → N/A not fitted (PLB since 03.08.2022) and FAA
+     2005-01-19 → N/A not fitted (GTX 335 since 21.12.2018).
+  4. The engine / airframe records name only the fleet models the AD lists.
+     The other types still need their own sweep at enrolment: OY-CDJ's was
+     model-specific. Seen in passing for them: Precision fuel-injection
+     servos, Slick / Bendix impulse couplings, heaters, AWI mufflers,
+     transponders, Chelton ELT antenna.
+  **Next:** SEP imports the workbook (Library → Import records), settles the
+  open lines; pre-1992 FAA ADs (DRS export) skipped this round.
+- **2026-12-08 (late, part 2) — engine / prop / equipment sweep for OY-CDJ.**
+  Searched EASA by type (O-320-D2A, Sensenich 74DM6) and by keyword for every
+  item on AMS's component list, plus the Federal Register (FAA ADs from 1994)
+  by maker. Method and tools: `tools/adsb-seeding/README.md` → "Completing
+  the catalog". **8 new ADs that may reach OY-CDJ, all depending on what's
+  fitted** → `temp/oy_cdj_equipment_questions.pdf` for SEP: FAA 2026-22-13
+  (piston pins LW-13445, effective 24.11.2026 — 5 h oil/screen check if
+  affected; N/A if no cylinder/piston change since 01.2021), FAA 98-17-11
+  (Nelson Balancing crankshafts 1995–97), FAA 98-01-06 (MA-4SPA two-piece
+  venturi), DGAC F-2002-105 R2 / F-2002-104 R2 / F-1984-073 (Anjou /
+  L'Aiglon type 343 belts), EASA 2006-0375 (Carling TA201 switches), UI
+  altimeter ADs 74-24-13 / 86-05-02 / 2017-04-06 (only if a UI 5932/5934 is
+  fitted — AMS has no altimeter). Two existing answers belong to replaced
+  units: EASA 2019-0235 (AMS "ELT" P/N 2921 = ACR ResQLink 400 PLB since
+  03.08.2022) and FAA 2005-01-19 (GTX 335 since 21.12.2018) → proposed new
+  answers N/A not fitted. **FAA DRS blocks scripts (403)**: SEP exports DRS
+  result lists for the pre-1992 FAA ADs (O-320-D2A, Sensenich 74DM6S8,
+  Slick magnetos, MA-4SPA carburettor, Socata TB 9 as airframe cross-check).
+  **Next: SEP's answers + DRS exports → one import workbook** (new records +
+  OY-CDJ answers), then generalise the builder.
+- **2026-12-08 (late) — completing the TB 9 catalog: EASA search checked.**
+  EASA's AD tool can be searched by type from a script: taxonomy via POST
+  `node=<id>` to `ad.easa.europa.eu/json/` (Daher Aircraft SAS = 28344 →
+  type TB = 23896 → model TB 9 = 13956), results via POST to
+  `/search/advanced/result/page-N/` with `fi_basket[]=<model or type id>`,
+  `fi_tree` and `fi_adclass[]=AD`/`EAD` (20 per page). Result: **21 ADs
+  under TB 9, 30 under the TB type — 28 already in the library**; the other
+  two aren't TB 9 (US-2024-14-03 = GFC 500 autopilot, TB 20/21 — keep for
+  those tails; F-1994-067R1 = exhaust, TB 200). EASA holds only ~23 of the
+  library's 72 DGAC ADs; the rest came from the Daher index. Remaining gaps:
+  pre-2003 DGAC ADs that call up no Daher SB (cross-check: FAA's own ADs on
+  the TB, via DRS — not tried yet), and ADs filed under fitted equipment
+  (engine, prop, appliances) rather than the TB. Daher index: 84 SBs touch
+  the TB 9, 43 called up by an AD, 41 not; documents need the mytbm.aero
+  login (SEP downloads).
 - **2026-12-08 (evening) — printed list → "AD/SB status report", with a
   review and approval page.** SEP plans to use it as the audit sheet.
   1. **Button:** "Print list" → **AD/SB status report**, the one solid navy
@@ -416,6 +502,10 @@ the airframe list ran past a page. Footer on every sheet: report · tail ·
 MSN · snapshot · line count, and Page N of N (Chrome / Edge). Optional last
 page for an audit / AMP review: review statement, disposition totals, two
 signature blocks, remarks box (decision 20).
+
+**Print (Review tab)**: **Print list** — the lines shown, per aircraft, with
+what makes each record apply and a Decision column to mark on paper
+(`ReviewPrint.tsx`). A worksheet, not a record: the answers go into the app.
 
 **Fleet sheet**: Load (preview per tail before saving; tails already in the
 register stay unticked; components matched on kind + position so answers stay
