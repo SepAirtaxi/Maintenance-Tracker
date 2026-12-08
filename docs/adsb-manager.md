@@ -6,6 +6,29 @@ Newest status at the top of "Status"; decisions are kept with their dates.
 
 ## Status
 
+- **2026-12-08 (night, part 2) — hangar checklist for OY-CDJ's appliance
+  lines.** SEP's printed review list (snapshot 13:47, 26 lines) = AD
+  2018-0030 (9) + the 17 appliance lines from the equipment workbook. The six
+  engine / prop lines held after the first seeding (2005-0023 2.B,
+  2026-04-11, SB 630, 60-11-08, 2003-13-17, 2005-14-11) are answered, and
+  the altimeters aren't registered yet. `temp/oy_cdj_hangar_checklist.pdf`
+  (builder `tools/adsb-seeding/hangar_oy_cdj_pdf.py`, curated) groups the 17
+  into five stops at the aircraft (belts 9 · altimeters 3 · Carling switches
+  2 · standby vacuum 2 · carburettor plate 1), with write-in grids, photo
+  ticks and an "If you find → Then" key per stop, plus an optional look for
+  the two re-answers (PLB / GTX 335). **SEP's first look (same day, no
+  WO):** rear belts are Anjou Aéronautique **type 349, model 34914**, made
+  week 50 / 2008, OF608885, TSO-C114; buckles carry no marking at all. None
+  of the 9 belt ADs reaches a type 349; EASA's AD tool has nothing on type
+  349 (keyword sweep: Anjou / Aiglon / Securaiglon / TSO-C114 / safety belt).
+  The belt lines are per aircraft, so they wait for the **front** labels
+  (not reachable without the WO). Everything else on the checklist goes on a
+  WO (cowling, panel). Side finding: EASA PAD 26-098-CN (consultation closed
+  24.09.2026) proposes cancelling AD 2013-0020R4. Mark the record Cancelled
+  once the cancellation is published. **Next:** SEP's findings and photos →
+  answers in the app; register both altimeters (P/N + S/N); check any model
+  358 label against SB 358SB-14-101 and any altimeter made 2015–16 against
+  UI SB No. 13.
 - **2026-12-08 (night) — printed review list.** SEP goes through the open
   lines on paper with the CAMO engineer. Review tab → **Print list** (or
   Ctrl+P there) prints the lines shown (follows the All / Not assessed /
