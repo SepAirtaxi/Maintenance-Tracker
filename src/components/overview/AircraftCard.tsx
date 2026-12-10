@@ -20,7 +20,6 @@ import {
   ShieldCheck,
   ShieldOff,
   StickyNote,
-  Users,
   Wrench,
   MoveRight,
 } from "lucide-react";
@@ -41,7 +40,12 @@ import {
 } from "@/lib/bookingDisplay";
 import EventRow, { EVENTS_GRID_COLS } from "@/components/overview/EventRow";
 import DefectsList from "@/components/overview/DefectsList";
-import { PmChip } from "@/components/overview/NoteMarkers";
+import { NewTag } from "@/components/overview/NewTag";
+import {
+  countNew,
+  describeNewCounts,
+  isNewSince,
+} from "@/lib/newSinceMeeting";
 import type { NoteFocus } from "@/components/overview/NotesDialog";
 import type {
   Aircraft,
@@ -79,9 +83,14 @@ type Props = {
   // ≤3 working days away (or already started) — WOQ or no paperwork at all.
   woReminders: WoReminderCandidate[];
   locationsById: ReadonlyMap<string, Location>;
-  // Open notes on this tail — aircraft-level and line notes together, sorted
-  // production-meeting first, then newest first.
+  // Open notes on this tail — aircraft-level and line notes together,
+  // newest first.
   notes: Note[];
+  // NEW cut-off: anything created after the last production meeting gets a
+  // NEW marker. Null for external aircraft (not part of the meeting).
+  newSinceMs: number | null;
+  // Shown in the NEW chip's tooltip, e.g. "04.12.2026".
+  newSinceLabel?: string;
   readOnly?: boolean;
   onOpenEditLog: () => void;
   onUpdateTtaf: () => void;
@@ -135,6 +144,8 @@ export default function AircraftCard({
   woReminders,
   locationsById,
   notes,
+  newSinceMs,
+  newSinceLabel,
   readOnly = false,
   onOpenEditLog,
   onUpdateTtaf,
@@ -212,14 +223,12 @@ export default function AircraftCard({
       : null;
 
   // Split the tail's open notes by where they sit. Each list keeps the
-  // incoming order (PM first, newest first).
-  const { aircraftNotes, notesByEvent, notesByDefect, pmCount } = useMemo(() => {
+  // incoming order (newest first).
+  const { aircraftNotes, notesByEvent, notesByDefect } = useMemo(() => {
     const aircraftNotes: Note[] = [];
     const notesByEvent = new Map<string, Note[]>();
     const notesByDefect = new Map<string, Note[]>();
-    let pmCount = 0;
     for (const n of notes) {
-      if (n.productionMeeting) pmCount++;
       if (n.targetType === "aircraft" || !n.targetId) {
         aircraftNotes.push(n);
         continue;
@@ -229,8 +238,14 @@ export default function AircraftCard({
       arr.push(n);
       map.set(n.targetId, arr);
     }
-    return { aircraftNotes, notesByEvent, notesByDefect, pmCount };
+    return { aircraftNotes, notesByEvent, notesByDefect };
   }, [notes]);
+
+  // What's been added since the last production meeting, for the NEW chip.
+  const newCounts = useMemo(
+    () => countNew({ events, defects, notes }, newSinceMs),
+    [events, defects, notes, newSinceMs],
+  );
 
   const stripeClass = airworthy
     ? stripe[worstSeverity]
@@ -346,17 +361,16 @@ export default function AircraftCard({
                 )}
               </span>
             )}
-            {pmCount > 0 && (
-              <button
-                type="button"
-                onClick={() => onOpenNotes({ type: "aircraft" })}
-                title={`${pmCount} note${pmCount === 1 ? "" : "s"} flagged for the production meeting — click to open this aircraft's notes`}
-                className="inline-flex shrink-0 items-center gap-1 border border-note-edge bg-note-fill px-2 py-1 text-[10px] font-bold uppercase tracking-spec text-note-fg transition-colors hover:brightness-95"
+            {newCounts.total > 0 && (
+              <span
+                title={`New since the production meeting${
+                  newSinceLabel ? ` ${newSinceLabel}` : ""
+                }: ${describeNewCounts(newCounts)} — marked NEW below`}
+                className="inline-flex shrink-0 items-center gap-1 bg-new-fill px-2 py-1 text-[10px] font-bold uppercase tracking-spec text-new-fill-foreground"
               >
-                <Users className="h-3 w-3" />
-                PM
-                <span className="font-mono tabular-nums">· {pmCount}</span>
-              </button>
+                New
+                <span className="font-mono tabular-nums">· {newCounts.total}</span>
+              </span>
             )}
             {aircraft.updatedAt && (
               <span
@@ -510,6 +524,7 @@ export default function AircraftCard({
       {aircraftNotes.length > 0 && (
         <NotesBlock
           notes={aircraftNotes}
+          newSinceMs={newSinceMs}
           onOpen={() => onOpenNotes({ type: "aircraft" })}
         />
       )}
@@ -548,6 +563,7 @@ export default function AircraftCard({
                 bookingPhase={bookingPhases.events.get(event.id)}
                 hangarEntryMs={bookingPhases.eventHangarEntry.get(event.id)}
                 notes={notesByEvent.get(event.id) ?? []}
+                newSinceMs={newSinceMs}
                 readOnly={readOnly}
                 onOpenNotes={() => onOpenNotes({ type: "event", id: event.id })}
                 onEdit={() => onEditEvent(event)}
@@ -565,6 +581,7 @@ export default function AircraftCard({
           currentTtafMinutes={aircraft.totalTimeMinutes}
           bookingPhases={bookingPhases.defects}
           notesByDefect={notesByDefect}
+          newSinceMs={newSinceMs}
           readOnly={readOnly}
           onOpenNotes={(d) => onOpenNotes({ type: "defect", id: d.id })}
           onEdit={onEditDefect}
@@ -1177,7 +1194,15 @@ function OutOfProductionBanner({ reason }: { reason: string | null }) {
 // closed). Highlighter-yellow kicker, deliberately off the severity palette.
 const NOTES_VISIBLE = 3;
 
-function NotesBlock({ notes, onOpen }: { notes: Note[]; onOpen: () => void }) {
+function NotesBlock({
+  notes,
+  newSinceMs,
+  onOpen,
+}: {
+  notes: Note[];
+  newSinceMs: number | null;
+  onOpen: () => void;
+}) {
   const visible = notes.slice(0, NOTES_VISIBLE);
   const hidden = notes.length - visible.length;
   return (
@@ -1200,7 +1225,9 @@ function NotesBlock({ notes, onOpen }: { notes: Note[]; onOpen: () => void }) {
             title={n.text}
             className="flex w-full min-w-0 items-center gap-2 px-3 py-1 text-left text-xs transition-colors hover:bg-note-fill/40"
           >
-            {n.productionMeeting && <PmChip />}
+            {isNewSince(n.createdAt, newSinceMs) && (
+              <NewTag title="Note added since the last production meeting" />
+            )}
             <span className="min-w-0 flex-1 truncate">{n.text}</span>
             <span className="shrink-0 whitespace-nowrap font-mono text-[9px] tabular-nums text-note-fg/65">
               {n.createdBy ? `${n.createdBy} · ` : ""}

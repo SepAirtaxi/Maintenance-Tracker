@@ -8,7 +8,6 @@ import {
   PlaneTakeoff,
   ShieldOff,
   StickyNote,
-  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format";
@@ -29,6 +28,8 @@ import {
   type Severity,
 } from "@/lib/eventStatus";
 import PlanStatusPill from "@/components/overview/PlanStatusPill";
+import { NewTag } from "@/components/overview/NewTag";
+import { isNewSince } from "@/lib/newSinceMeeting";
 import type { BookingWithLinks } from "@/components/overview/AircraftCard";
 import type {
   AircraftStatus,
@@ -53,8 +54,13 @@ type Props = {
   locationsById: ReadonlyMap<string, Location>;
   eventsById: ReadonlyMap<string, MaintenanceEvent>;
   defectsById: ReadonlyMap<string, Defect>;
+  // NEW cut-off (last production meeting); null = no NEW markers yet.
+  newSinceMs: number | null;
   animate: boolean;
 };
+
+// The NEW tag at TV size.
+const SLIDE_NEW_TAG = "px-1.5 py-1 text-[13px]";
 
 // Same rule as the card's left stripe.
 const STRIPE: Record<Severity, string> = {
@@ -72,6 +78,7 @@ export default function AircraftSlide({
   locationsById,
   eventsById,
   defectsById,
+  newSinceMs,
   animate,
 }: Props) {
   const a = slide.aircraft;
@@ -118,7 +125,7 @@ export default function AircraftSlide({
       ]);
     }
     for (const n of slide.notes) {
-      out.push([n.id, `${n.text}|${n.productionMeeting}`]);
+      out.push([n.id, n.text]);
     }
     out.push([
       "bookings",
@@ -180,6 +187,7 @@ export default function AircraftSlide({
               slide={slide}
               bookingPhases={bookingPhases}
               notesByLine={notesByLine}
+              newSinceMs={newSinceMs}
               flash={flash}
             />
           </div>
@@ -190,6 +198,7 @@ export default function AircraftSlide({
           <NotesPanel
             notes={slide.notes}
             target={noteTarget}
+            newSinceMs={newSinceMs}
             flash={flash}
           />
         </FitBox>
@@ -655,17 +664,23 @@ function Ledger({
   slide,
   bookingPhases,
   notesByLine,
+  newSinceMs,
   flash,
 }: {
   slide: SlideAircraft;
   bookingPhases: BookingPhases;
   notesByLine: ReadonlyMap<string, Note[]>;
+  newSinceMs: number | null;
   flash: ReadonlySet<string>;
 }) {
   const ttaf = slide.aircraft.totalTimeMinutes;
   return (
     <section className="border border-foreground/15 bg-card">
-      <ZoneLabel count={slide.events.length} noun="event" />
+      <ZoneLabel
+        count={slide.events.length}
+        fresh={slide.fresh.events}
+        noun="event"
+      />
       {slide.events.length > 0 && (
         <>
           <ColumnHeads
@@ -700,7 +715,19 @@ function Ledger({
                 <span className="flex items-center">
                   <span className={cn("h-[12px] w-[12px]", square)} />
                 </span>
-                <ItemCell text={e.warning} notes={notesByLine.get(e.id)} />
+                <ItemCell
+                  text={e.warning}
+                  notes={notesByLine.get(e.id)}
+                  newSinceMs={newSinceMs}
+                  before={
+                    isNewSince(e.createdAt, newSinceMs) ? (
+                      <NewTag
+                        className={SLIDE_NEW_TAG}
+                        title="Event added since the last production meeting"
+                      />
+                    ) : null
+                  }
+                />
                 <span className="flex items-center">
                   <PlanStatusPill
                     status={getEventPlanStatus(e, phase)}
@@ -741,7 +768,12 @@ function Ledger({
         </>
       )}
 
-      <ZoneLabel count={slide.defects.length} noun="defect" divided />
+      <ZoneLabel
+        count={slide.defects.length}
+        fresh={slide.fresh.defects}
+        noun="defect"
+        divided
+      />
       {slide.defects.length > 0 && (
         <>
           <ColumnHeads
@@ -770,10 +802,19 @@ function Ledger({
                 <ItemCell
                   text={d.title}
                   notes={notesByLine.get(d.id)}
+                  newSinceMs={newSinceMs}
                   before={
-                    deferral !== "none" && !tagAsStatus ? (
-                      <DeferralTag defect={d} />
-                    ) : null
+                    <>
+                      {isNewSince(d.createdAt, newSinceMs) && (
+                        <NewTag
+                          className={SLIDE_NEW_TAG}
+                          title="Defect logged since the last production meeting"
+                        />
+                      )}
+                      {deferral !== "none" && !tagAsStatus && (
+                        <DeferralTag defect={d} />
+                      )}
+                    </>
                   }
                 />
                 <span className="flex items-center">
@@ -803,10 +844,13 @@ function Ledger({
 
 function ZoneLabel({
   count,
+  fresh,
   noun,
   divided = false,
 }: {
   count: number;
+  // How many of them are NEW since the last production meeting.
+  fresh: number;
   noun: string;
   divided?: boolean;
 }) {
@@ -821,6 +865,11 @@ function ZoneLabel({
       <span className="font-mono font-semibold normal-case tracking-normal text-muted-foreground">
         {count === 0 ? "· none open" : `· ${count} open`}
       </span>
+      {fresh > 0 && (
+        <span className="font-mono font-semibold normal-case tracking-normal text-new-fg">
+          · {fresh} new
+        </span>
+      )}
     </div>
   );
 }
@@ -883,10 +932,12 @@ function Row({
 function ItemCell({
   text,
   notes,
+  newSinceMs,
   before,
 }: {
   text: string;
   notes: Note[] | undefined;
+  newSinceMs: number | null;
   before?: React.ReactNode;
 }) {
   return (
@@ -895,7 +946,7 @@ function ItemCell({
       <span className="line-clamp-2 min-w-0 text-[19px] font-medium leading-snug">
         {text}
       </span>
-      <LineNotes notes={notes} />
+      <LineNotes notes={notes} newSinceMs={newSinceMs} />
     </span>
   );
 }
@@ -972,10 +1023,16 @@ function WoCell({ wo, woq }: { wo: string | null; woq: string | null }) {
 }
 
 // A count of the notes hanging off this line; the notes themselves are in
-// the right-hand column. The corner tick marks one flagged for discussion.
-function LineNotes({ notes }: { notes: Note[] | undefined }) {
+// the right-hand column. The raspberry corner marks a NEW note on the line.
+function LineNotes({
+  notes,
+  newSinceMs,
+}: {
+  notes: Note[] | undefined;
+  newSinceMs: number | null;
+}) {
   if (!notes || notes.length === 0) return null;
-  const pm = notes.some((n) => n.productionMeeting);
+  const anyNew = notes.some((n) => isNewSince(n.createdAt, newSinceMs));
   return (
     <span
       className="relative inline-flex shrink-0 items-center gap-1 border border-note-edge bg-note-fill px-1.5 font-mono text-[14px] font-bold tabular-nums text-note-fg"
@@ -983,8 +1040,8 @@ function LineNotes({ notes }: { notes: Note[] | undefined }) {
     >
       <StickyNote className="h-3.5 w-3.5" />
       {notes.length}
-      {pm && (
-        <span className="absolute -right-px -top-px h-0 w-0 border-l-[8px] border-t-[8px] border-l-transparent border-t-note-fg" />
+      {anyNew && (
+        <span className="absolute -right-px -top-px h-0 w-0 border-l-[12px] border-t-[12px] border-l-transparent border-t-new-fill" />
       )}
     </span>
   );
@@ -1016,8 +1073,9 @@ function DeferralTag({ defect }: { defect: Defect }) {
 }
 
 // ─── Notes ───────────────────────────────────────────────────────────────
-// Flagged-for-discussion notes first, on the highlighter wash; the rest
-// below, quieter. Line notes say which event/defect they belong to.
+// Notes added since the last production meeting first, on the highlighter
+// wash; the earlier ones below, quieter. Line notes say which event/defect
+// they belong to.
 
 // Ordinary notes shown before "+ N more".
 const OTHER_NOTES_SHOWN = 6;
@@ -1025,14 +1083,16 @@ const OTHER_NOTES_SHOWN = 6;
 function NotesPanel({
   notes,
   target,
+  newSinceMs,
   flash,
 }: {
   notes: Note[];
   target: (n: Note) => string | null;
+  newSinceMs: number | null;
   flash: ReadonlySet<string>;
 }) {
-  const pm = notes.filter((n) => n.productionMeeting);
-  const other = notes.filter((n) => !n.productionMeeting);
+  const fresh = notes.filter((n) => isNewSince(n.createdAt, newSinceMs));
+  const other = notes.filter((n) => !isNewSince(n.createdAt, newSinceMs));
   return (
     <section className="border border-foreground/15 bg-card pb-1">
       <div className="flex items-baseline gap-2 bg-foreground/[0.04] px-4 py-2 text-[13px] font-bold uppercase tracking-spec text-foreground/80">
@@ -1042,14 +1102,17 @@ function NotesPanel({
         </span>
       </div>
 
-      {pm.length > 0 && (
+      {fresh.length > 0 && (
         <div className="mx-3 mt-3 border border-note-edge/60 bg-note-bg">
-          <div className="flex items-center gap-1.5 border-b border-note-edge/40 bg-note-fill px-3 py-1 text-[12px] font-bold uppercase tracking-spec text-note-fg">
-            <Users className="h-3.5 w-3.5" />
-            For discussion · {pm.length}
+          <div className="flex items-center gap-2 border-b border-note-edge/40 bg-note-fill px-3 py-1 text-[12px] font-bold uppercase tracking-spec text-note-fg">
+            <NewTag
+              className={SLIDE_NEW_TAG}
+              title="Notes added since the last production meeting"
+            />
+            Since the last meeting · {fresh.length}
           </div>
           <div className="divide-y divide-note-edge/30">
-            {pm.map((n) => (
+            {fresh.map((n) => (
               <NoteItem
                 key={n.id}
                 note={n}
@@ -1063,10 +1126,10 @@ function NotesPanel({
       )}
 
       {other.length > 0 && (
-        <div className={cn("mx-3", pm.length > 0 ? "mt-4" : "mt-3")}>
-          {pm.length > 0 && (
+        <div className={cn("mx-3", fresh.length > 0 ? "mt-4" : "mt-3")}>
+          {fresh.length > 0 && (
             <div className="px-1 pb-1 text-[12px] font-bold uppercase tracking-spec text-muted-foreground">
-              Other notes · {other.length}
+              Earlier notes · {other.length}
             </div>
           )}
           <div className="divide-y divide-foreground/10 border-y border-foreground/10">

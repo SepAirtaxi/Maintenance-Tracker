@@ -7,6 +7,7 @@ import {
   CalendarClock,
   ChevronDown,
   ChevronRight,
+  ClipboardCheck,
   History,
   MonitorPlay,
   Plane,
@@ -53,6 +54,16 @@ import ReleaseAircraftDialog, {
   type ReleaseTarget,
 } from "@/components/aircraft/ReleaseAircraftDialog";
 import DeleteAircraftDialog from "@/components/aircraft/DeleteAircraftDialog";
+import MeetingDoneDialog from "@/components/overview/MeetingDoneDialog";
+import { NewTag } from "@/components/overview/NewTag";
+import {
+  canUndoMeeting,
+  countNew,
+  formatMeetingMark,
+  useMeetingMark,
+  type MeetingMark,
+} from "@/lib/newSinceMeeting";
+import { undoMeetingDone } from "@/services/productionMeeting";
 import { formatDate } from "@/lib/format";
 import { sortEvents } from "@/lib/fleetSummary";
 import { isExternal, isOwnFleet, isReleased } from "@/lib/fleet";
@@ -244,6 +255,7 @@ function TailPill({
   active,
   grounded = false,
   outOfProduction = false,
+  newCount = 0,
   onClick,
 }: {
   tail: string;
@@ -251,20 +263,26 @@ function TailPill({
   active: boolean;
   grounded?: boolean;
   outOfProduction?: boolean;
+  // Items added since the last production meeting — a raspberry corner.
+  newCount?: number;
   onClick: () => void;
 }) {
-  const title = grounded
-    ? `${tail} (grounded)`
-    : outOfProduction
-      ? `${tail} (out of production)`
-      : tail;
+  const title =
+    (grounded
+      ? `${tail} (grounded)`
+      : outOfProduction
+        ? `${tail} (out of production)`
+        : tail) +
+    (newCount > 0
+      ? ` — ${newCount} new since the last production meeting`
+      : "");
   return (
     <button
       type="button"
       onClick={onClick}
       title={title}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 border px-1 py-0.5 font-mono text-[11px] font-semibold tracking-stamp transition-colors",
+        "relative inline-flex shrink-0 items-center gap-1 border px-1 py-0.5 font-mono text-[11px] font-semibold tracking-stamp transition-colors",
         active ? PILL_TINT_ACTIVE[severity] : PILL_TINT[severity],
         (grounded || outOfProduction) && "opacity-60",
       )}
@@ -272,7 +290,59 @@ function TailPill({
       {grounded && <ShieldOff className="h-3 w-3" />}
       {outOfProduction && <Ban className="h-3 w-3" />}
       {tail}
+      {newCount > 0 && (
+        <span
+          aria-label="New since the last production meeting"
+          className="absolute -right-px -top-px h-0 w-0 border-l-[8px] border-t-[8px] border-l-transparent border-t-new-fill"
+        />
+      )}
     </button>
+  );
+}
+
+// "NEW = added since the production meeting 04.12.2026 · SEP · 7 marked".
+// Own-fleet tab only; members get an Undo on the day "Meeting done" was
+// pressed.
+function MeetingIndicator({
+  mark,
+  newTotal,
+  canUndo,
+  undoing,
+  onUndo,
+}: {
+  mark: MeetingMark;
+  newTotal: number;
+  canUndo: boolean;
+  undoing: boolean;
+  onUndo: () => void;
+}) {
+  if (!mark.loaded) return null;
+  const by = mark.meeting?.lastBy;
+  return (
+    <p className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+      <NewTag title="How new items are marked" />
+      <span>
+        = added since the production meeting{" "}
+        <span className="font-mono text-foreground">
+          {formatMeetingMark(mark)}
+        </span>
+        {by ? ` · ${by}` : ""} ·{" "}
+        <span className="font-semibold text-foreground">{newTotal}</span>{" "}
+        marked
+      </span>
+      {canUndo && (
+        <button
+          type="button"
+          onClick={onUndo}
+          disabled={undoing}
+          title="Take back the last “Meeting done” — the markers it cleared come back"
+          className="inline-flex items-center gap-1 font-semibold text-foreground/80 underline decoration-foreground/30 underline-offset-2 hover:text-foreground disabled:opacity-50"
+        >
+          <RotateCcw className="h-3 w-3" />
+          {undoing ? "Undoing…" : "Undo meeting done"}
+        </button>
+      )}
+    </p>
   );
 }
 
@@ -292,6 +362,10 @@ export default function OverviewPage() {
   const { isViewer, user } = useAuth();
   // Production-meeting presenter window (on the TV), if one is open.
   const presenter = usePresenterLink();
+  // Last production meeting — everything created since is marked NEW.
+  const meetingMark = useMeetingMark();
+  const [meetingDoneOpen, setMeetingDoneOpen] = useState(false);
+  const [undoingMeeting, setUndoingMeeting] = useState(false);
   const [aircraft, setAircraft] = useState<Aircraft[] | null>(null);
   const [allEvents, setAllEvents] = useState<MaintenanceEvent[]>([]);
   const [allDefects, setAllDefects] = useState<Defect[]>([]);
@@ -416,7 +490,7 @@ export default function OverviewPage() {
     }
   }, [isViewer, user, aircraft]);
 
-  // Open notes per tail, sorted production-meeting first, then newest.
+  // Open notes per tail, newest first.
   const openNotesByTail = useMemo(() => {
     const byTail = new Map<string, Note[]>();
     for (const n of allNotes) {
@@ -999,6 +1073,47 @@ export default function OverviewPage() {
   );
   const tabCardCount = pillGroups.reduce((n, g) => n + g.items.length, 0);
 
+  // NEW since the last production meeting, own fleet only — per tail for
+  // the jump bar, and the fleet total for the header.
+  const { newByTail, newTotal } = useMemo(() => {
+    const byTail = new Map<string, number>();
+    let total = 0;
+    for (const s of [...airworthyList, ...groundedList, ...outOfProductionList]) {
+      const tail = s.aircraft.tailNumber;
+      const n = countNew(
+        {
+          events: s.events,
+          defects: s.defects,
+          notes: openNotesByTail.get(tail) ?? NO_NOTES,
+        },
+        meetingMark.sinceMs,
+      ).total;
+      if (n > 0) byTail.set(tail, n);
+      total += n;
+    }
+    return { newByTail: byTail, newTotal: total };
+  }, [
+    airworthyList,
+    groundedList,
+    outOfProductionList,
+    openNotesByTail,
+    meetingMark.sinceMs,
+  ]);
+  const meetingLabel = formatMeetingMark(meetingMark);
+
+  const undoMeeting = async () => {
+    setUndoingMeeting(true);
+    try {
+      await undoMeetingDone();
+    } catch (err) {
+      window.alert(
+        err instanceof Error ? err.message : "Failed to undo the meeting.",
+      );
+    } finally {
+      setUndoingMeeting(false);
+    }
+  };
+
   const scrollToCard = (tail: string) => {
     const el = cardRefs.current.get(tail);
     if (!el) return;
@@ -1152,6 +1267,8 @@ export default function OverviewPage() {
       woReminders={woByTail.get(s.aircraft.tailNumber) ?? []}
       locationsById={locationsById}
       notes={openNotesByTail.get(s.aircraft.tailNumber) ?? NO_NOTES}
+      newSinceMs={s.aircraft.external ? null : meetingMark.sinceMs}
+      newSinceLabel={meetingLabel}
       readOnly={isViewer}
       onOpenEditLog={() => setHistoryTail(s.aircraft.tailNumber)}
       onUpdateTtaf={() => setTtafTarget(s.aircraft)}
@@ -1290,6 +1407,15 @@ export default function OverviewPage() {
             loaded={syncMetaLoaded}
             syncing={syncing}
           />
+          {tab === "own" && (
+            <MeetingIndicator
+              mark={meetingMark}
+              newTotal={newTotal}
+              canUndo={!isViewer && canUndoMeeting(meetingMark)}
+              undoing={undoingMeeting}
+              onUndo={() => void undoMeeting()}
+            />
+          )}
         </div>
         <div className="flex items-center gap-1.5">
           {tab === "own" && (
@@ -1307,6 +1433,23 @@ export default function OverviewPage() {
               {presenter.connected ? "Presenting" : "Present"}
               {presenter.connected && (
                 <span className="ml-0.5 h-1.5 w-1.5 rounded-full bg-accent" />
+              )}
+            </Button>
+          )}
+          {!isViewer && tab === "own" && (
+            <Button
+              onClick={() => setMeetingDoneOpen(true)}
+              size="sm"
+              variant="outline"
+              disabled={!meetingMark.loaded}
+              title="The production meeting is over — clear every NEW marker"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" />
+              Meeting done
+              {newTotal > 0 && (
+                <span className="ml-1 inline-flex h-5 min-w-[1.25rem] items-center justify-center bg-new-fill px-1.5 text-[10px] font-bold tabular-nums text-new-fill-foreground">
+                  {newTotal}
+                </span>
               )}
             </Button>
           )}
@@ -1419,6 +1562,7 @@ export default function OverviewPage() {
                       severity={s.worst}
                       grounded={g.kind === "grounded"}
                       outOfProduction={g.kind === "out-of-production"}
+                      newCount={newByTail.get(s.aircraft.tailNumber) ?? 0}
                       active={s.aircraft.tailNumber === activeTail}
                       onClick={() => jumpToTail(s.aircraft.tailNumber)}
                     />
@@ -1565,8 +1709,19 @@ export default function OverviewPage() {
         notes={allNotes}
         events={allEvents}
         defects={allDefects}
+        newSinceMs={
+          notesTarget && !externalTails.has(notesTarget.tailNumber)
+            ? meetingMark.sinceMs
+            : null
+        }
         readOnly={isViewer}
         onClose={() => setNotesTarget(null)}
+      />
+      <MeetingDoneDialog
+        open={meetingDoneOpen}
+        mark={meetingMark}
+        newTotal={newTotal}
+        onClose={() => setMeetingDoneOpen(false)}
       />
       <GroundingDialog
         aircraft={groundingTarget}

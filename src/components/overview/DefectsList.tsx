@@ -16,9 +16,11 @@ import WorkOrderCell from "@/components/overview/WorkOrderCell";
 import PlanStatusPill from "@/components/overview/PlanStatusPill";
 import { EVENTS_GRID_COLS } from "@/components/overview/EventRow";
 import { updateDefect } from "@/services/defects";
+import { isNewSince } from "@/lib/newSinceMeeting";
 import type { Defect, Note } from "@/types";
 import FullTextTitle from "./FullTextTitle";
 import { LineNoteButton } from "./NoteMarkers";
+import { NewTag } from "./NewTag";
 
 // Share the events grid template so the Status column lines up vertically
 // across event and defect rows on the same aircraft card.
@@ -30,8 +32,10 @@ type Props = {
   currentTtafMinutes: number | null;
   // defectId → where it stands against its linked hangar bookings.
   bookingPhases: ReadonlyMap<string, BookingPhase>;
-  // defectId → open notes on that defect, sorted PM-first then newest.
+  // defectId → open notes on that defect, newest first.
   notesByDefect: ReadonlyMap<string, Note[]>;
+  // NEW cut-off (last production meeting); null = no NEW markers.
+  newSinceMs: number | null;
   readOnly?: boolean;
   onOpenNotes: (defect: Defect) => void;
   onEdit: (defect: Defect) => void;
@@ -91,6 +95,7 @@ export default function DefectsList({
   currentTtafMinutes,
   bookingPhases,
   notesByDefect,
+  newSinceMs,
   readOnly = false,
   onOpenNotes,
   onEdit,
@@ -190,6 +195,9 @@ export default function DefectsList({
               />
             </div>
             <div className="flex items-center gap-2 min-w-0 pl-3.5 pr-2">
+              {isNewSince(d.createdAt, newSinceMs) && (
+                <NewTag title="Defect logged since the last production meeting" />
+              )}
               <DeferralPill
                 status={deferralStatus}
                 defect={d}
@@ -234,6 +242,7 @@ export default function DefectsList({
             <div className="flex items-center justify-end gap-px pl-2">
               <LineNoteButton
                 notes={notesByDefect.get(d.id) ?? []}
+                newSinceMs={newSinceMs}
                 readOnly={readOnly}
                 onClick={() => onOpenNotes(d)}
               />

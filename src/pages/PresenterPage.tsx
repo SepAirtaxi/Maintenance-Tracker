@@ -35,6 +35,7 @@ import {
   usePresenterData,
   type SlideAircraft,
 } from "@/components/presenter/usePresenterData";
+import { formatMeetingMark } from "@/lib/newSinceMeeting";
 import logoUrl from "@/img/logo.png";
 
 // Production-meeting presenter — a full-screen, read-only slideshow of
@@ -294,6 +295,7 @@ export default function PresenterPage() {
                   locationsById={data.locationsById}
                   eventsById={data.eventsById}
                   defectsById={data.defectsById}
+                  newSinceMs={data.meeting.sinceMs}
                   animate={animate}
                 />
               ) : (
@@ -301,6 +303,7 @@ export default function PresenterPage() {
                   slides={data.slides}
                   bookingPhases={data.bookingPhases}
                   visited={visited}
+                  sinceLabel={formatMeetingMark(data.meeting)}
                   onOpen={goToWithDir}
                 />
               )}

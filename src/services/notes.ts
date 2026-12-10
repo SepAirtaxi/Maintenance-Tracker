@@ -29,7 +29,6 @@ function docToNote(id: string, data: Record<string, unknown>): Note {
     targetType: (data.targetType as NoteTargetType) ?? "aircraft",
     targetId: (data.targetId as string | null) ?? null,
     text: (data.text as string) ?? "",
-    productionMeeting: (data.productionMeeting as boolean) ?? false,
     done: (data.done as boolean) ?? false,
     doneAt: (data.doneAt as Timestamp | null) ?? null,
     doneBy: (data.doneBy as string | null) ?? null,
@@ -84,7 +83,6 @@ export type NewNote = {
   targetType: NoteTargetType;
   targetId: string | null;
   text: string;
-  productionMeeting: boolean;
   // Event/defect title, for the audit line.
   targetLabel: string | null;
 };
@@ -104,7 +102,6 @@ export async function addNote(input: NewNote): Promise<void> {
     targetType: input.targetType,
     targetId: input.targetType === "aircraft" ? null : input.targetId,
     text,
-    productionMeeting: input.productionMeeting,
     done: false,
     doneAt: null,
     doneBy: null,
@@ -122,9 +119,9 @@ export async function addNote(input: NewNote): Promise<void> {
       action: "create",
       entity: "note",
       entityId: ref.id,
-      summary: `Note added on ${placeLabel(input.targetType, input.targetLabel)}${
-        input.productionMeeting ? " (production meeting)" : ""
-      }: ${quote(text)}`,
+      summary: `Note added on ${placeLabel(input.targetType, input.targetLabel)}: ${quote(
+        text,
+      )}`,
     },
     batch,
   );
@@ -156,32 +153,6 @@ export async function updateNoteText(
       summary: `Note edited on ${placeLabel(note.targetType, targetLabel)}: ${quote(
         note.text,
       )} → ${quote(next)}`,
-    },
-    batch,
-  );
-  await batch.commit();
-}
-
-export async function setNoteProductionMeeting(
-  note: Note,
-  flag: boolean,
-  targetLabel: string | null,
-): Promise<void> {
-  if (note.productionMeeting === flag) return;
-  const batch = writeBatch(db);
-  batch.update(noteDoc(note.id), {
-    productionMeeting: flag,
-    updatedAt: serverTimestamp(),
-  });
-  logAudit(
-    note.tailNumber,
-    {
-      action: "update",
-      entity: "note",
-      entityId: note.id,
-      summary: `Note on ${placeLabel(note.targetType, targetLabel)} ${
-        flag ? "flagged for" : "removed from"
-      } production meeting: ${quote(note.text)}`,
     },
     batch,
   );
@@ -319,7 +290,6 @@ export async function migrateLegacyAircraftNote(tailNumber: string): Promise<voi
       targetType: "aircraft",
       targetId: null,
       text,
-      productionMeeting: false,
       done: false,
       doneAt: null,
       doneBy: null,
@@ -334,12 +304,10 @@ export async function migrateLegacyAircraftNote(tailNumber: string): Promise<voi
   });
 }
 
-// Open notes first by production-meeting flag, then newest first.
+// Open notes newest first — so notes added since the last production
+// meeting (NEW) sit at the top.
 export function sortOpenNotes(notes: Note[]): Note[] {
-  return [...notes].sort((a, b) => {
-    if (a.productionMeeting !== b.productionMeeting) {
-      return a.productionMeeting ? -1 : 1;
-    }
-    return b.createdAt.toMillis() - a.createdAt.toMillis();
-  });
+  return [...notes].sort(
+    (a, b) => b.createdAt.toMillis() - a.createdAt.toMillis(),
+  );
 }

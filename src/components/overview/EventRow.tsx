@@ -13,9 +13,11 @@ import {
 import WorkOrderCell from "@/components/overview/WorkOrderCell";
 import PlanStatusPill from "@/components/overview/PlanStatusPill";
 import { updateEvent } from "@/services/events";
+import { isNewSince } from "@/lib/newSinceMeeting";
 import type { MaintenanceEvent, Note } from "@/types";
 import FullTextTitle from "./FullTextTitle";
 import { LineNoteButton } from "./NoteMarkers";
+import { NewTag } from "./NewTag";
 
 // Shared grid template — header row in AircraftCard and the defects list must
 // use the same one so the Status column lines up across event / defect rows.
@@ -61,8 +63,11 @@ type Props = {
   bookingPhase: BookingPhase | undefined;
   // First day of the running linked booking — the day the countdown stops.
   hangarEntryMs?: number;
-  // Open notes on this event, sorted PM-first then newest.
+  // Open notes on this event, newest first.
   notes: Note[];
+  // NEW cut-off (last production meeting); null/absent = no NEW markers
+  // (external aircraft, history views).
+  newSinceMs?: number | null;
   readOnly?: boolean;
   onOpenNotes: () => void;
   onEdit: () => void;
@@ -77,6 +82,7 @@ export default function EventRow({
   bookingPhase,
   hangarEntryMs,
   notes,
+  newSinceMs = null,
   readOnly = false,
   onOpenNotes,
   onEdit,
@@ -84,6 +90,7 @@ export default function EventRow({
   onResolve,
   onExtend,
 }: Props) {
+  const isNew = isNewSince(event.createdAt, newSinceMs);
   const planStatus = getEventPlanStatus(event, bookingPhase);
   const due = getEventDueView(
     event,
@@ -165,6 +172,7 @@ export default function EventRow({
           className={cn("h-2 w-2 shrink-0", squareClass)}
           title={squareTitle}
         />
+        {isNew && <NewTag title="Event added since the last production meeting" />}
         <FullTextTitle text={event.warning} />
       </span>
       <div className="pr-2">
@@ -247,7 +255,12 @@ export default function EventRow({
       )}
       {/* Action strip — square ghost buttons with hairline separators */}
       <div className="flex items-center justify-end gap-px pl-2">
-        <LineNoteButton notes={notes} readOnly={readOnly} onClick={onOpenNotes} />
+        <LineNoteButton
+          notes={notes}
+          newSinceMs={newSinceMs}
+          readOnly={readOnly}
+          onClick={onOpenNotes}
+        />
         {!readOnly && (
           <>
             <button

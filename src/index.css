@@ -60,6 +60,18 @@
     --note-edge: 50 90% 42%;
     --note-fg: 45 80% 14%;          /* near-black olive ink */
 
+    /* NEW since the last production meeting — a "fresh" signal, not a
+       severity and not a note. Raspberry sits apart from every other hue in
+       use (sev red/amber/green, note yellow, ext violet, navy, AD emerald,
+       SB cobalt), so a NEW tag can never be read as "due" or "overdue".
+       `fill` is the solid tag, `bg` a light wash, `edge` hairlines, `fg`
+       text on light surfaces. */
+    --new-fill: 330 74% 44%;
+    --new-fill-foreground: 0 0% 100%;
+    --new-bg: 330 80% 96%;
+    --new-edge: 330 55% 66%;
+    --new-fg: 330 70% 32%;
+
     /* External (customer) aircraft — an identity colour, not a severity.
        A dignified violet that sits apart from the navy own-fleet stamp, the
        amber accent and every sev-/axis- hue, so "not ours" reads at a glance

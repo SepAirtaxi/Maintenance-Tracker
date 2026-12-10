@@ -5,7 +5,6 @@ import {
   PlaneTakeoff,
   ShieldAlert,
   ShieldOff,
-  Users,
   Wrench,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -22,7 +21,7 @@ import { FitBox } from "./primitives";
 
 // Opening (and closing) slide: one tile per aircraft, in meeting order. Each
 // tile answers "anything to talk about here?" at a glance — status, the next
-// limit, points flagged for discussion, defects, the next hangar slot.
+// limit, what's NEW since the last meeting, defects, the next hangar slot.
 
 const STRIPE: Record<Severity, string> = {
   red: "border-l-sev-red-edge",
@@ -96,11 +95,14 @@ export default function FleetBoard({
   slides,
   bookingPhases,
   visited,
+  sinceLabel,
   onOpen,
 }: {
   slides: SlideAircraft[];
   bookingPhases: BookingPhases;
   visited: ReadonlySet<string>;
+  // "04.12.2026" — the last production meeting, for the header.
+  sinceLabel: string;
   onOpen: (tail: string) => void;
 }) {
   const n = slides.length;
@@ -114,13 +116,8 @@ export default function FleetBoard({
   const airworthy = slides.filter((s) => s.status === "airworthy").length;
   const grounded = slides.filter((s) => s.status === "grounded").length;
   const oop = slides.filter((s) => s.status === "out-of-production").length;
-  const pmTotal = slides.reduce(
-    (sum, s) => sum + s.notes.filter((x) => x.productionMeeting).length,
-    0,
-  );
-  const pmTails = slides.filter((s) =>
-    s.notes.some((x) => x.productionMeeting),
-  ).length;
+  const newTotal = slides.reduce((sum, s) => sum + s.fresh.total, 0);
+  const newTails = slides.filter((s) => s.fresh.total > 0).length;
 
   return (
     <div className="flex h-full flex-col">
@@ -149,13 +146,16 @@ export default function FleetBoard({
             )}
           </p>
         </div>
-        {pmTotal > 0 && (
-          <span className="inline-flex items-center gap-2 border border-note-edge bg-note-fill px-3 py-1.5 text-[19px] font-bold uppercase tracking-spec text-note-fg">
-            <Users className="h-5 w-5" />
-            {pmTotal} point{pmTotal === 1 ? "" : "s"} for discussion
-            <span className="font-sans normal-case tracking-normal opacity-75">
-              on {pmTails} aircraft
+        {newTotal > 0 ? (
+          <span className="inline-flex items-center gap-2.5 bg-new-fill px-3 py-1.5 text-[19px] font-bold uppercase tracking-spec text-new-fill-foreground">
+            {newTotal} new
+            <span className="font-sans normal-case tracking-normal opacity-85">
+              on {newTails} aircraft since the meeting {sinceLabel}
             </span>
+          </span>
+        ) : (
+          <span className="text-[19px] text-muted-foreground">
+            Nothing new since the meeting {sinceLabel}
           </span>
         )}
       </div>
@@ -198,7 +198,7 @@ function Tile({
   onOpen: () => void;
 }) {
   const a = slide.aircraft;
-  const pm = slide.notes.filter((x) => x.productionMeeting).length;
+  const fresh = slide.fresh.total;
   const due = nextDue(slide, bookingPhases);
   const first = slide.bookings[0];
   const inHangar = first ? isBookingActive(first.booking) : false;
@@ -294,10 +294,9 @@ function Tile({
       </div>
 
       <div className="mt-3 flex min-h-[52px] flex-wrap items-center gap-2 border-t border-foreground/10 px-5 py-2.5">
-        {pm > 0 && (
-          <Chip className="border-note-edge bg-note-fill text-note-fg">
-            <Users className="h-[18px] w-[18px]" />
-            PM · {pm}
+        {fresh > 0 && (
+          <Chip className="border-new-fill bg-new-fill text-new-fill-foreground">
+            New · {fresh}
           </Chip>
         )}
         {slide.defects.length > 0 && (

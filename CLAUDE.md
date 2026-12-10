@@ -99,3 +99,12 @@ Multi-session project — **read `docs/adsb-manager.md` first** (decisions, how 
 - **Component ADs belong to the component** (answers keyed to the component record), so swaps carry them. The component register in this module replaces SEP's Excel fleet sheet (Download fleet sheet keeps the original columns). MSN/components live here only — the rest of the app keeps the minimal aircraft record.
 - **A record is always named with its ID box** (`IdBox` / `ItemRef` in `components/adsb/IdBox.tsx`: solid AD/SB block + number + revision cell, `ad-*` emerald / `sb-*` cobalt tokens) — never as plain mono text on screen. Exceptions: the printed list and the import preview.
 - **Pistons only**, switched on one tail at a time (pilot OY-CDJ). Turboprops are in CAMP: their tracking switch is disabled. External aircraft are out.
+
+## NEW since last production meeting (built 2026-12-10)
+
+Replaced the manual **PM tick box on notes** (removed — old notes still carry a `productionMeeting` field in Firestore, ignored). Anything **created** after the last meeting is marked NEW: events, defects and notes. Edits never count; to raise an old item, add a note to it (the note is NEW). Own fleet only — external cards get `newSinceMs: null`.
+
+- **The mark:** one shared doc `meta/productionMeeting` (`lastAt`, `lastBy`, `undoTo`) — `services/productionMeeting.ts`. Nothing is written per item; NEW is worked out from each item's `createdAt`. Before the first press the cut-off is the switch-over, Fri 04.12.2026 00:00 Copenhagen (`SWITCHOVER_MS`). Helpers + `useMeetingMark()` in `lib/newSinceMeeting.ts` — use them, don't re-derive.
+- **"Meeting done"** (members): Overview header (own-fleet tab, with a fleet NEW count) and the presenter's laptop remote — the presenter may be retired later (colleagues found it confusing), so the Overview button is the primary one. Confirm dialog `MeetingDoneDialog`. Clears the whole fleet. One-step **Undo**, offered in the Overview header line on the day of the press only.
+- **Where it shows:** solid `NewTag` before the title on ledger rows; raspberry corner on line-note badges and jump-bar pills; card identity-row chip `NEW · N` (replaced the PM chip); NEW tags in the notes dialog and the card's notes strip (notes sort newest first). Presenter: row tags, `· N new` on zone labels, "Since the last meeting" notes block (replaced "For discussion"), fleet-board counts.
+- **Colour:** raspberry `new-*` tokens (`--new-fill/-fill-foreground/-bg/-edge/-fg`) — never a severity, never note yellow.

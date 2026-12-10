@@ -423,9 +423,8 @@ export type Note = {
   // Event/defect id for line notes; null for aircraft-level notes.
   targetId: string | null;
   text: string;
-  // Flagged to be raised at the Friday production meeting. Stays on until
-  // someone unticks it or the note is done.
-  productionMeeting: boolean;
+  // (Old notes may still carry a `productionMeeting` tick from before NEW
+  // markers replaced it — no longer read.)
   done: boolean;
   doneAt: Timestamp | null;
   // Initials of whoever closed it (or closed the item it sat on).

@@ -8,15 +8,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { PmChip } from "@/components/overview/NoteMarkers";
+import { NewTag } from "@/components/overview/NewTag";
 import { cn } from "@/lib/utils";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { isNewSince } from "@/lib/newSinceMeeting";
 import {
   NOTE_MAX_LENGTH,
   addNote,
   markNoteDone,
   reopenNote,
-  setNoteProductionMeeting,
   sortOpenNotes,
   updateNoteText,
 } from "@/services/notes";
@@ -40,6 +40,9 @@ type Props = {
   // items in the history section still get a name.
   events: MaintenanceEvent[];
   defects: Defect[];
+  // NEW cut-off (last production meeting) for this tail; null = no NEW
+  // markers (external aircraft).
+  newSinceMs: number | null;
   readOnly: boolean;
   onClose: () => void;
 };
@@ -61,11 +64,11 @@ export default function NotesDialog({
   notes,
   events,
   defects,
+  newSinceMs,
   readOnly,
   onClose,
 }: Props) {
   const [draft, setDraft] = useState("");
-  const [draftPm, setDraftPm] = useState(false);
   const [adding, setAdding] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -84,7 +87,6 @@ export default function NotesDialog({
   // Fresh state every time the dialog opens on something new.
   useEffect(() => {
     setDraft("");
-    setDraftPm(false);
     setAdding(false);
     setBusyId(null);
     setEditingId(null);
@@ -133,11 +135,9 @@ export default function NotesDialog({
     );
   }, [notes, tail, focus]);
 
-  const { pmOpen, otherOpen, done } = useMemo(() => {
-    const open = sortOpenNotes(scoped.filter((n) => !n.done));
+  const { open, done } = useMemo(() => {
     return {
-      pmOpen: open.filter((n) => n.productionMeeting),
-      otherOpen: open.filter((n) => !n.productionMeeting),
+      open: sortOpenNotes(scoped.filter((n) => !n.done)),
       done: scoped
         .filter((n) => n.done)
         .sort(
@@ -179,11 +179,9 @@ export default function NotesDialog({
         targetType: focus.type,
         targetId: focus.type === "aircraft" ? null : focus.id,
         text: draft,
-        productionMeeting: draftPm,
         targetLabel: focusInfo.title,
       });
       setDraft("");
-      setDraftPm(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to add note.");
     } finally {
@@ -216,18 +214,17 @@ export default function NotesDialog({
     const info = infoFor(n.targetType, n.targetId);
     const busy = busyId === n.id;
     const editing = editingId === n.id;
+    const isNew = isNewSince(n.createdAt, newSinceMs);
     return (
       <li
         key={n.id}
         className={cn(
           "border-l-[3px] px-3 py-2",
-          n.productionMeeting
-            ? "border-l-note-fill bg-note-bg/70"
-            : "border-l-foreground/15",
+          isNew ? "border-l-new-fill" : "border-l-foreground/15",
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
-          {n.productionMeeting && <PmChip />}
+          {isNew && <NewTag />}
           {showTargetLabels && <TargetLabel info={info} />}
           <NoteMeta note={n} />
         </div>
@@ -269,26 +266,7 @@ export default function NotesDialog({
           </p>
         )}
         {!readOnly && !editing && (
-          <div className="mt-1.5 flex items-center gap-1">
-            <label
-              className={cn(
-                "mr-auto inline-flex cursor-pointer select-none items-center gap-1.5 text-[10px] font-bold uppercase tracking-spec",
-                n.productionMeeting ? "text-note-fg" : "text-muted-foreground",
-              )}
-            >
-              <input
-                type="checkbox"
-                checked={n.productionMeeting}
-                disabled={busy}
-                onChange={(e) =>
-                  void run(n.id, () =>
-                    setNoteProductionMeeting(n, e.target.checked, info.title),
-                  )
-                }
-                className="h-3.5 w-3.5"
-              />
-              Production meeting
-            </label>
+          <div className="mt-1.5 flex items-center justify-end gap-1">
             <IconBtn
               title="Edit note"
               onClick={() => startEdit(n)}
@@ -352,8 +330,6 @@ export default function NotesDialog({
     );
   };
 
-  const openCount = pmOpen.length + otherOpen.length;
-
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl">
@@ -365,7 +341,9 @@ export default function NotesDialog({
             {focus.type === "aircraft" ? (
               <p>
                 Every open note on this aircraft — its own and those on its
-                events and defects. Production-meeting notes are listed first.
+                events and defects, newest first.
+                {newSinceMs != null &&
+                  " NEW marks the ones added since the last production meeting."}
               </p>
             ) : (
               <div className="flex min-w-0 items-center gap-2">
@@ -396,15 +374,6 @@ export default function NotesDialog({
               className={textareaClass}
             />
             <div className="flex items-center gap-3">
-              <label className="inline-flex cursor-pointer select-none items-center gap-1.5 text-[10px] font-bold uppercase tracking-spec text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={draftPm}
-                  onChange={(e) => setDraftPm(e.target.checked)}
-                  className="h-3.5 w-3.5"
-                />
-                Production meeting
-              </label>
               <span className="ml-auto font-mono text-[10px] tabular-nums text-muted-foreground">
                 {NOTE_MAX_LENGTH - draft.length}
               </span>
@@ -422,26 +391,15 @@ export default function NotesDialog({
         )}
 
         <div className="space-y-3">
-          {openCount === 0 && (
+          {open.length === 0 ? (
             <p className="text-xs italic text-muted-foreground">
               No open notes.
             </p>
-          )}
-          {pmOpen.length > 0 && (
+          ) : (
             <section>
-              <SectionLabel>For production meeting · {pmOpen.length}</SectionLabel>
+              <SectionLabel>Notes · {open.length}</SectionLabel>
               <ul className="divide-y divide-foreground/10 border-y border-foreground/10">
-                {pmOpen.map(renderOpen)}
-              </ul>
-            </section>
-          )}
-          {otherOpen.length > 0 && (
-            <section>
-              <SectionLabel>
-                {pmOpen.length > 0 ? "Other notes" : "Notes"} · {otherOpen.length}
-              </SectionLabel>
-              <ul className="divide-y divide-foreground/10 border-y border-foreground/10">
-                {otherOpen.map(renderOpen)}
+                {open.map(renderOpen)}
               </ul>
             </section>
           )}

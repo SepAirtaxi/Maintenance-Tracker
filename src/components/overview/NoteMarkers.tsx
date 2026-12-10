@@ -1,37 +1,22 @@
-import { StickyNote, Users } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { StickyNote } from "lucide-react";
+import { isNewSince } from "@/lib/newSinceMeeting";
 import type { Note } from "@/types";
-
-// Small "PM" marker — this note is to be raised at the Friday production
-// meeting. Solid ink on the note colour so it reads as part of the note
-// family, not as a severity.
-export function PmChip({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center gap-0.5 bg-note-fg px-1 py-px text-[8px] font-bold uppercase leading-none tracking-spec text-note-fill",
-        className,
-      )}
-      title="Flagged for the production meeting"
-    >
-      <Users className="h-2.5 w-2.5" />
-      PM
-    </span>
-  );
-}
 
 // The note slot in an event/defect row's action strip. Quiet grey "add" icon
 // while the line has no notes (members only); once a note exists it turns into
 // a solid highlighter badge with the count, shown to viewers too so nobody
-// misses it. A dark corner tick marks a line with production-meeting notes.
-// Hover shows the note text; click opens the line's notes.
+// misses it. A raspberry corner marks a line with a note added since the last
+// production meeting. Hover shows the note text; click opens the line's notes.
 export function LineNoteButton({
   notes,
+  newSinceMs,
   readOnly,
   onClick,
 }: {
-  // Open notes on this line, already sorted (PM first, newest first).
+  // Open notes on this line, newest first.
   notes: Note[];
+  // NEW cut-off (last production meeting); null = no NEW markers.
+  newSinceMs: number | null;
   readOnly: boolean;
   onClick: () => void;
 }) {
@@ -49,10 +34,11 @@ export function LineNoteButton({
       </button>
     );
   }
-  const pm = notes.some((n) => n.productionMeeting);
+  const isNew = (n: Note) => isNewSince(n.createdAt, newSinceMs);
+  const anyNew = notes.some(isNew);
   const title = [
     ...notes.map(
-      (n) => `${n.productionMeeting ? "[PM] " : ""}${n.text.replace(/\s+/g, " ")}`,
+      (n) => `${isNew(n) ? "[NEW] " : ""}${n.text.replace(/\s+/g, " ")}`,
     ),
     "",
     "Click to open",
@@ -66,10 +52,10 @@ export function LineNoteButton({
     >
       <StickyNote className="h-3 w-3" />
       {count}
-      {pm && (
+      {anyNew && (
         <span
-          aria-label="Production meeting"
-          className="absolute -right-px -top-px h-0 w-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-note-fg"
+          aria-label="New note since the last production meeting"
+          className="absolute -right-px -top-px h-0 w-0 border-l-[9px] border-t-[9px] border-l-transparent border-t-new-fill"
         />
       )}
     </button>

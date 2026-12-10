@@ -10,6 +10,12 @@ import {
   type FlightloggerSyncMeta,
 } from "@/services/flightlogger";
 import { getAircraftStatus } from "@/lib/aircraftStatus";
+import {
+  countNew,
+  useMeetingMark,
+  type MeetingMark,
+  type NewCounts,
+} from "@/lib/newSinceMeeting";
 import { isOwnFleet } from "@/lib/fleet";
 import { sortEvents } from "@/lib/fleetSummary";
 import {
@@ -46,8 +52,10 @@ export type SlideAircraft = {
   defects: Defect[];
   // Active + upcoming hangar bookings, active first.
   bookings: BookingWithLinks[];
-  // Open notes on the tail (aircraft-level and line notes), PM first.
+  // Open notes on the tail (aircraft-level and line notes), newest first.
   notes: Note[];
+  // What on this tail was added since the last production meeting.
+  fresh: NewCounts;
   closeouts: CloseoutCandidate[];
   woReminders: WoReminderCandidate[];
 };
@@ -63,6 +71,8 @@ export type PresenterData = {
   eventsById: ReadonlyMap<string, MaintenanceEvent>;
   defectsById: ReadonlyMap<string, Defect>;
   syncMeta: FlightloggerSyncMeta | null;
+  // Last production meeting; `meeting.sinceMs` is the NEW cut-off.
+  meeting: MeetingMark;
 };
 
 const byTail = (a: SlideAircraft, b: SlideAircraft) =>
@@ -90,6 +100,8 @@ export type PresenterRaw = {
   bookings: Booking[];
   locations: Location[];
   notes: Note[];
+  // NEW cut-off (last production meeting); null = no NEW markers yet.
+  newSinceMs: number | null;
 };
 
 export type PresenterModel = Pick<
@@ -101,7 +113,8 @@ export type PresenterModel = Pick<
 // cards use, own fleet only. Pure (apart from reading the clock), so it can
 // be fed sample data.
 export function buildPresenterModel(raw: PresenterRaw): PresenterModel {
-  const { aircraft, events, defects, bookings, locations, notes } = raw;
+  const { aircraft, events, defects, bookings, locations, notes, newSinceMs } =
+    raw;
 
   const bookingPhases = buildBookingPhases(bookings);
   const eventsById = new Map<string, MaintenanceEvent>();
@@ -170,14 +183,20 @@ export function buildPresenterModel(raw: PresenterRaw): PresenterModel {
         .map((id) => defectsById.get(id))
         .filter((d): d is Defect => !!d),
     }));
+    const tailDefects = openDefects.get(tail) ?? [];
+    const tailNotes = sortOpenNotes(openNotes.get(tail) ?? []);
     return {
       aircraft: a,
       status: getAircraftStatus(a),
       worst,
       events: sortEvents(tailEvents, a.totalTimeMinutes, bookingPhases),
-      defects: openDefects.get(tail) ?? [],
+      defects: tailDefects,
       bookings: tailBookings,
-      notes: sortOpenNotes(openNotes.get(tail) ?? []),
+      notes: tailNotes,
+      fresh: countNew(
+        { events: tailEvents, defects: tailDefects, notes: tailNotes },
+        newSinceMs,
+      ),
       closeouts: closeoutsByTail.get(tail) ?? [],
       woReminders: woByTail.get(tail) ?? [],
     };
@@ -209,6 +228,7 @@ export function usePresenterData(): PresenterData {
   const [locations, setLocations] = useState<Location[] | null>(null);
   const [notes, setNotes] = useState<Note[] | null>(null);
   const [syncMeta, setSyncMeta] = useState<FlightloggerSyncMeta | null>(null);
+  const meeting = useMeetingMark();
   const dayKey = useDayKey();
 
   useEffect(() => subscribeAircraft(setAircraft), []);
@@ -244,13 +264,24 @@ export function usePresenterData(): PresenterData {
             bookings: bookings ?? [],
             locations: locations ?? [],
             notes: notes ?? [],
+            newSinceMs: meeting.sinceMs,
           })
         : EMPTY_MODEL,
     // dayKey: booking phases and reminders are relative to today.
-    [ready, aircraft, events, defects, bookings, locations, notes, dayKey],
+    [
+      ready,
+      aircraft,
+      events,
+      defects,
+      bookings,
+      locations,
+      notes,
+      meeting.sinceMs,
+      dayKey,
+    ],
   );
 
-  return { ready, ...model, syncMeta };
+  return { ready, ...model, syncMeta, meeting };
 }
 
 function push<T>(m: Map<string, T[]>, key: string, value: T) {
