@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import BookingDialog from "@/components/calendar/BookingDialog";
 import BookingViewDialog from "@/components/calendar/BookingViewDialog";
+import FlightloggerBookingDialog from "@/components/calendar/FlightloggerBookingDialog";
 import CalendarGrid, {
   type CalendarViewMode,
 } from "@/components/calendar/CalendarGrid";
@@ -22,6 +23,7 @@ import { subscribeDefects } from "@/services/defects";
 import { subscribeLocations } from "@/services/locations";
 import {
   fetchFlightloggerBookings,
+  type FlightloggerBooking,
   type FlightloggerBookingsResult,
 } from "@/services/flightloggerBookings";
 import { isOwnFleet } from "@/lib/fleet";
@@ -137,6 +139,8 @@ export default function CalendarPage() {
   const [prefillTail, setPrefillTail] = useState<string>("");
   const [prefillFrom, setPrefillFrom] = useState<Date | null>(null);
   const [viewingBooking, setViewingBooking] = useState<Booking | null>(null);
+  const [viewingFlightlogger, setViewingFlightlogger] =
+    useState<FlightloggerBooking | null>(null);
 
   useEffect(() => subscribeAircraft(setFleet), []);
   useEffect(() => subscribeBookings(setBookings), []);
@@ -318,7 +322,7 @@ export default function CalendarPage() {
               className={cn(
                 "h-2.5 w-4 border",
                 showFlightlogger
-                  ? "border-fl-fill bg-fl-fill"
+                  ? "border-fl-edge bg-fl-bg"
                   : "border-foreground/25",
               )}
             />
@@ -421,6 +425,7 @@ export default function CalendarPage() {
         viewMode={viewMode}
         readOnly={isViewer}
         onSelectBooking={(b) => openView(b)}
+        onSelectFlightlogger={setViewingFlightlogger}
         onCreateForCell={(tail, at) =>
           isViewer ? undefined : openCreate(tail, at)
         }
@@ -435,6 +440,14 @@ export default function CalendarPage() {
         defects={defects}
         booking={editingBooking}
         prefill={prefill}
+      />
+
+      <FlightloggerBookingDialog
+        booking={viewingFlightlogger}
+        fetchedAt={
+          flightlogger.status === "ok" ? flightlogger.result.fetchedAt : null
+        }
+        onClose={() => setViewingFlightlogger(null)}
       />
 
       <BookingViewDialog

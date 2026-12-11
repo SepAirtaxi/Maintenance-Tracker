@@ -50,6 +50,8 @@ type Props = {
   locations: Location[];
   readOnly: boolean;
   onSelectBooking: (booking: Booking) => void;
+  // Clicking a Flightlogger block shows its (read-only) details.
+  onSelectFlightlogger: (booking: FlightloggerBooking) => void;
   // `at` is the clicked day (midnight), or day + hour in the day view.
   onCreateForCell: (tail: string, at: Date) => void;
   // Clicking a date in the week/month header opens that day.
@@ -197,6 +199,7 @@ export default function CalendarGrid({
   locations,
   readOnly,
   onSelectBooking,
+  onSelectFlightlogger,
   onCreateForCell,
   onOpenDay,
 }: Props) {
@@ -474,22 +477,23 @@ export default function CalendarGrid({
               const endMs = fb.end.getTime();
               if (!inWindow(axis, startMs, endMs)) return null;
               const over = endMs <= nowMs;
+              const title = formatFlightloggerTitle(a.tailNumber, fb);
               return (
-                <div
+                <button
                   key={`fl-${fb.id}`}
-                  title={formatFlightloggerTitle(a.tailNumber, fb)}
-                  onClick={() => {
-                    if (!readOnly) onCreateForCell(a.tailNumber, fb.start);
+                  type="button"
+                  title={title}
+                  aria-label={title}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectFlightlogger(fb);
                   }}
                   className={cn(
-                    "absolute top-1 bottom-1 min-w-[4px] border overflow-hidden text-[11px] font-medium transition-colors",
+                    "absolute top-1 bottom-1 min-w-[4px] border p-0 text-left overflow-hidden text-[11px] font-medium transition-colors cursor-pointer",
+                    "focus:outline-none focus:ring-1 focus:ring-accent focus:ring-offset-0",
                     over
-                      ? "border-fl-past-edge bg-fl-past-bg text-fl-past-fg"
-                      : "border-fl-edge bg-fl-bg text-fl-fg",
-                    !readOnly &&
-                      (over
-                        ? "cursor-pointer hover:bg-fl-past-bg/70"
-                        : "cursor-pointer hover:bg-fl-bg/75"),
+                      ? "border-fl-past-edge bg-fl-past-bg text-fl-past-fg hover:bg-fl-past-bg/70"
+                      : "border-fl-edge bg-fl-bg text-fl-fg hover:bg-fl-bg/75",
                   )}
                   style={blockStyle(axis, startMs, endMs)}
                 >
@@ -499,7 +503,7 @@ export default function CalendarGrid({
                       {formatClock(fb.start, fb.end)}
                     </span>
                   </span>
-                </div>
+                </button>
               );
             })}
 

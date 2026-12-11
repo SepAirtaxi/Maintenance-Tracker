@@ -80,6 +80,7 @@ Ops plans in Flightlogger's booking calendar; the Maintenance Calendar now shows
   - There is no "in hangar now" colour; the old navy/white blocks are gone.
   - The card's booking chips stay neutral.
   - Every block shows its text and is simply cut off when short. FL blocks show the kind plus the clock time. Ours are drawn on top if the two overlap.
+  - Clicking an FL block opens a small read-only `FlightloggerBookingDialog` (when, type, duration, status, fetch time). It never starts a new booking.
 - **Own fleet only.** **Flightlogger's own maintenance blocks are hidden**, because our hangar booking is the record of the visit.
 - **Toolbar:** a Flightlogger on/off switch, the fetch time and a refresh button.
 - **Hangar bookings can be timed:** `Booking.allDay`.
