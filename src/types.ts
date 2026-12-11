@@ -172,6 +172,13 @@ export type Booking = {
   from: Timestamp;
   // `to: null` = open-ended booking (release date unknown).
   to: Timestamp | null;
+  // All-day booking (the default, and every booking made before hours
+  // existed — absent in Firestore reads as true): `from` is local midnight of
+  // the first day, `to` local midnight of the LAST day (inclusive). A timed
+  // booking (false) stores exact start/end moments, and always has a `to`.
+  // Day-based logic elsewhere (in hangar, closeout, chips) treats a timed
+  // booking as covering the days it touches — see lib/bookingTime.ts.
+  allDay: boolean;
   // Optional links to maintenance events on the same tail. Multi-select so a
   // single hangar slot can cover several WOs (e.g. inspection WO + a separate
   // defects WO during the same visit). WO# and event names are derived from

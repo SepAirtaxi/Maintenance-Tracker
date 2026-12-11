@@ -924,7 +924,7 @@ function BookingChip({
           ? "Defect"
           : null;
 
-  const range = formatBookingRange(b.from, b.to);
+  const range = formatBookingRange(b.from, b.to, b.allDay);
   const notes = b.notes?.trim() || null;
   const description = describeBookingGroups(groups);
   const location = b.locationId ? locationsById.get(b.locationId) ?? null : null;

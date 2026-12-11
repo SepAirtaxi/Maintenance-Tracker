@@ -1,5 +1,14 @@
-import { Fragment, useMemo } from "react";
-import { format, getISOWeek, isSameDay, isToday } from "date-fns";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import {
+  addDays,
+  addHours,
+  differenceInCalendarDays,
+  format,
+  getISOWeek,
+  isSameDay,
+  isToday,
+  startOfDay,
+} from "date-fns";
 import { Building2, Check, MapPin, StickyNote } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getAircraftStatus } from "@/lib/aircraftStatus";
@@ -8,6 +17,11 @@ import {
   buildBookingGroups,
   describeBookingGroups,
 } from "@/lib/bookingDisplay";
+import {
+  bookingSpanMs,
+  formatBookingClock,
+  isBookingOver,
+} from "@/lib/bookingTime";
 import {
   FLIGHTLOGGER_KIND_LABEL,
   type FlightloggerBooking,
@@ -20,7 +34,11 @@ import type {
   MaintenanceEvent,
 } from "@/types";
 
+export type CalendarViewMode = "day" | "week" | "month";
+
 type Props = {
+  viewMode: CalendarViewMode;
+  // The days on screen — one for the day view.
   days: Date[];
   fleet: Aircraft[];
   bookings: Booking[];
@@ -30,10 +48,12 @@ type Props = {
   events: MaintenanceEvent[];
   defects: Defect[];
   locations: Location[];
-  viewMode: "week" | "month";
   readOnly: boolean;
   onSelectBooking: (booking: Booking) => void;
-  onCreateForCell: (tail: string, day: Date) => void;
+  // `at` is the clicked day (midnight), or day + hour in the day view.
+  onCreateForCell: (tail: string, at: Date) => void;
+  // Clicking a date in the week/month header opens that day.
+  onOpenDay: (day: Date) => void;
 };
 
 const TAIL_COL_PX = 84;
@@ -42,105 +62,132 @@ const EXTERNAL_HEADER = "external-header" as const;
 const ROW_HEIGHT_PX = 36;
 const HEADER_HEIGHT_PX = 36;
 
-function startOfDay(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+// In the week and month views each day column stands for these hours, so
+// daytime work isn't squeezed into the middle of a 24-hour column. Timed
+// bookings earlier or later pin to the column edge; all-day bookings fill
+// the column. The day view widens past them when a booking needs it.
+const DAY_START_H = 6;
+const DAY_END_H = 22;
+
+// ─── Time axis ─────────────────────────────────────────────────────────────
+// Every view is one horizontal time scale: columns are days (week/month) or
+// hours (day). Bookings of both kinds are drawn from their exact span, so
+// all-day, timed and Flightlogger blocks share one way of being placed.
+
+type Column = {
+  key: string;
+  // What a click on an empty cell books from.
+  at: Date;
+  weekend: boolean;
+  today: boolean;
+};
+
+type Axis = {
+  columns: Column[];
+  startMs: number; // window start (inclusive)
+  endMs: number; // window end (exclusive)
+  // A moment → position in columns from the left, clamped to 0…columns.length.
+  position: (ms: number) => number;
+};
+
+function hourOf(d: Date): number {
+  return d.getHours() + d.getMinutes() / 60;
 }
 
-function endOfDay(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, v));
 }
 
-// Returns column indices [start, end] (inclusive) for a booking on the given
-// day window. If the booking lies entirely outside the window, returns null.
-function bookingColumns(
-  booking: Booking,
-  days: Date[],
-): { startCol: number; endCol: number; clippedLeft: boolean; clippedRight: boolean; openEnded: boolean } | null {
-  const winStartMs = startOfDay(days[0]).getTime();
-  const winEndMs = endOfDay(days[days.length - 1]).getTime();
-  const fromMs = booking.from.toMillis();
-  const toMs = booking.to ? endOfDay(booking.to.toDate()).getTime() : Number.POSITIVE_INFINITY;
-
-  if (fromMs > winEndMs) return null;
-  if (toMs < winStartMs) return null;
-
-  let startCol = 0;
-  let clippedLeft = false;
-  if (fromMs >= winStartMs) {
-    // Find first day index where day >= booking.from (calendar day match).
-    for (let i = 0; i < days.length; i++) {
-      if (isSameDay(days[i], booking.from.toDate())) {
-        startCol = i;
-        break;
-      }
-      if (days[i].getTime() > booking.from.toMillis()) {
-        startCol = i;
-        break;
-      }
-    }
-  } else {
-    clippedLeft = true;
-    startCol = 0;
-  }
-
-  let endCol = days.length - 1;
-  let clippedRight = false;
-  const openEnded = booking.to == null;
-  if (booking.to && toMs <= winEndMs) {
-    for (let i = days.length - 1; i >= 0; i--) {
-      if (isSameDay(days[i], booking.to.toDate())) {
-        endCol = i;
-        break;
-      }
-      if (days[i].getTime() < booking.to.toMillis()) {
-        endCol = i;
-        break;
-      }
-    }
-  } else {
-    clippedRight = true;
-    endCol = days.length - 1;
-  }
-
-  if (endCol < startCol) endCol = startCol;
-  return { startCol, endCol, clippedLeft, clippedRight, openEnded };
+function buildDaysAxis(days: Date[]): Axis {
+  const first = startOfDay(days[0]);
+  const n = days.length;
+  return {
+    columns: days.map((d) => ({
+      key: d.toISOString(),
+      at: startOfDay(d),
+      weekend: d.getDay() === 0 || d.getDay() === 6,
+      today: isToday(d),
+    })),
+    startMs: first.getTime(),
+    endMs: addDays(first, n).getTime(),
+    position: (ms) => {
+      if (!Number.isFinite(ms)) return ms > 0 ? n : 0;
+      const t = new Date(ms);
+      const i = differenceInCalendarDays(t, first);
+      if (i < 0) return 0;
+      if (i >= n) return n;
+      const f = (hourOf(t) - DAY_START_H) / (DAY_END_H - DAY_START_H);
+      return i + clamp(f, 0, 1);
+    },
+  };
 }
 
-// Flightlogger bookings are placed by the hour. Each day column stands for
-// FL_DAY_START_H–FL_DAY_END_H, so daytime flying isn't squeezed into the
-// middle of a 24-hour column; anything earlier or later pins to the edge.
-const FL_DAY_START_H = 6;
-const FL_DAY_END_H = 22;
+function buildHoursAxis(day: Date, h0: number, h1: number): Axis {
+  const d0 = startOfDay(day);
+  const n = h1 - h0;
+  return {
+    columns: Array.from({ length: n }, (_, i) => {
+      const at = addHours(d0, h0 + i);
+      return { key: at.toISOString(), at, weekend: false, today: false };
+    }),
+    startMs: d0.getTime(),
+    endMs: addDays(d0, 1).getTime(),
+    position: (ms) => {
+      if (!Number.isFinite(ms)) return ms > 0 ? n : 0;
+      const t = new Date(ms);
+      if (t < d0) return 0;
+      if (!isSameDay(t, d0)) return n;
+      return clamp(hourOf(t) - h0, 0, n);
+    },
+  };
+}
 
-// Position of a moment on the visible window, in day-columns from the left
-// (0 … days.length). Before the window → 0, after it → days.length.
-function windowPosition(t: Date, days: Date[]): number {
-  for (let i = 0; i < days.length; i++) {
-    if (isSameDay(days[i], t)) {
-      const h = t.getHours() + t.getMinutes() / 60;
-      const f = (h - FL_DAY_START_H) / (FL_DAY_END_H - FL_DAY_START_H);
-      return i + Math.min(1, Math.max(0, f));
-    }
+// The day view shows 06–22 unless a timed booking starts or ends outside it
+// on that day; then the range widens to whole hours around it.
+function dayViewHours(
+  day: Date,
+  spans: Array<{ start: Date; end: Date }>,
+): [number, number] {
+  let h0 = DAY_START_H;
+  let h1 = DAY_END_H;
+  for (const { start, end } of spans) {
+    if (isSameDay(start, day)) h0 = Math.min(h0, Math.floor(hourOf(start)));
+    if (isSameDay(end, day)) h1 = Math.max(h1, Math.ceil(hourOf(end)));
   }
-  return t.getTime() < days[0].getTime() ? 0 : days.length;
+  return [clamp(h0, 0, 23), clamp(h1, 1, 24)];
+}
+
+function blockStyle(axis: Axis, startMs: number, endMs: number) {
+  const n = axis.columns.length;
+  const a = axis.position(startMs);
+  const b = axis.position(endMs);
+  return {
+    left: `calc(${TAIL_COL_PX}px + (100% - ${TAIL_COL_PX}px) * ${a} / ${n})`,
+    width: `calc((100% - ${TAIL_COL_PX}px) * ${Math.max(0, b - a)} / ${n})`,
+  };
+}
+
+function inWindow(axis: Axis, startMs: number, endMs: number): boolean {
+  return endMs > axis.startMs && startMs < axis.endMs;
+}
+
+function formatClock(start: Date, end: Date): string {
+  if (isSameDay(start, end)) {
+    return `${format(start, "HH:mm")}–${format(end, "HH:mm")}`;
+  }
+  return `${format(start, "dd.MM HH:mm")}–${format(end, "dd.MM HH:mm")}`;
 }
 
 function formatFlightloggerTitle(tail: string, fb: FlightloggerBooking): string {
-  const sameDay = isSameDay(fb.start, fb.end);
-  const range = `${format(fb.start, "EEE dd.MM HH:mm")}–${format(
-    fb.end,
-    sameDay ? "HH:mm" : "EEE dd.MM HH:mm",
-  )}`;
+  const range = isSameDay(fb.start, fb.end)
+    ? `${format(fb.start, "EEE dd.MM HH:mm")}–${format(fb.end, "HH:mm")}`
+    : `${format(fb.start, "EEE dd.MM HH:mm")}–${format(fb.end, "EEE dd.MM HH:mm")}`;
   const done = fb.status === "COMPLETED" ? " · completed" : "";
   return `${tail} · Flightlogger · ${FLIGHTLOGGER_KIND_LABEL[fb.kind]} · ${range}${done}`;
 }
 
-function isBookingPast(b: Booking): boolean {
-  if (!b.to) return false;
-  return endOfDay(b.to.toDate()).getTime() < startOfDay(new Date()).getTime();
-}
-
 export default function CalendarGrid({
+  viewMode,
   days,
   fleet,
   bookings,
@@ -148,12 +195,18 @@ export default function CalendarGrid({
   events,
   defects,
   locations,
-  viewMode,
   readOnly,
   onSelectBooking,
   onCreateForCell,
+  onOpenDay,
 }: Props) {
-  const dayCount = days.length;
+  // Ticks once a minute so the "now" line and lighter-once-over colours
+  // keep up while the page stays open.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   // Pre-group bookings by tail so we don't re-filter on every cell.
   const bookingsByTail = useMemo(() => {
@@ -194,6 +247,19 @@ export default function CalendarGrid({
     return m;
   }, [locations]);
 
+  const axis = useMemo((): Axis => {
+    if (viewMode !== "day") return buildDaysAxis(days);
+    const day = days[0];
+    const spans: Array<{ start: Date; end: Date }> = [];
+    for (const b of bookings) {
+      if (b.allDay || !b.to) continue;
+      spans.push({ start: b.from.toDate(), end: b.to.toDate() });
+    }
+    for (const fb of flightloggerBookings) spans.push({ start: fb.start, end: fb.end });
+    const [h0, h1] = dayViewHours(day, spans);
+    return buildHoursAxis(day, h0, h1);
+  }, [viewMode, days, bookings, flightloggerBookings]);
+
   // Own fleet on top, then a labelled External section. Released external
   // aircraft only appear while one of their bookings is in view, so past
   // visits stay findable without cluttering the planning rows.
@@ -206,18 +272,15 @@ export default function CalendarGrid({
       .filter(
         (a) =>
           !isReleased(a) ||
-          (bookingsByTail.get(a.tailNumber) ?? []).some(
-            (b) => bookingColumns(b, days) !== null,
-          ),
+          (bookingsByTail.get(a.tailNumber) ?? []).some((b) => {
+            const { startMs, endMs } = bookingSpanMs(b);
+            return inWindow(axis, startMs, endMs);
+          }),
       )
       .sort(byTail);
     return ext.length > 0 ? [...own, EXTERNAL_HEADER, ...ext] : own;
-  }, [fleet, bookingsByTail, days]);
+  }, [fleet, bookingsByTail, axis]);
   const externalRowCount = rows.length - 1 - rows.indexOf(EXTERNAL_HEADER);
-
-  const todayIdx = useMemo(() => {
-    return days.findIndex((d) => isToday(d));
-  }, [days]);
 
   if (fleet.length === 0) {
     return (
@@ -229,10 +292,17 @@ export default function CalendarGrid({
     );
   }
 
-  const gridTemplate = `${TAIL_COL_PX}px repeat(${dayCount}, minmax(0, 1fr))`;
+  const colCount = axis.columns.length;
+  const gridTemplate = `${TAIL_COL_PX}px repeat(${colCount}, minmax(0, 1fr))`;
+  const nowMs = now.getTime();
+  // A thin "now" line in the day and week views when today is on screen.
+  const nowPos =
+    viewMode !== "month" && nowMs >= axis.startMs && nowMs < axis.endMs
+      ? axis.position(nowMs)
+      : null;
 
   return (
-    <div className="border border-foreground/20 bg-card overflow-hidden">
+    <div className="relative border border-foreground/20 bg-card overflow-hidden">
       {/* Header row */}
       <div
         className="grid border-b border-foreground/15 bg-foreground/[0.04]"
@@ -241,44 +311,59 @@ export default function CalendarGrid({
         <div className="border-r border-foreground/15 px-2 py-1 text-[10px] font-bold uppercase tracking-spec text-muted-foreground flex items-end">
           Tail
         </div>
-        {days.map((d, i) => {
-          const today = i === todayIdx;
-          const weekend = d.getDay() === 0 || d.getDay() === 6;
-          const isMonday = d.getDay() === 1;
-          return (
-            <div
-              key={d.toISOString()}
-              className={cn(
-                "border-r last:border-r-0 border-foreground/10 px-1 py-1 text-center flex flex-col justify-end",
-                weekend && "bg-foreground/[0.03]",
-                today && "bg-accent/25",
-              )}
-            >
-              {today ? (
-                <span className="text-[8px] font-bold uppercase tracking-spec text-accent-foreground">
-                  Today
+        {viewMode === "day"
+          ? axis.columns.map((c) => (
+              <div
+                key={c.key}
+                className="border-r last:border-r-0 border-foreground/10 px-1 py-1 flex items-end"
+              >
+                <span className="font-mono text-[11px] font-semibold tabular-nums leading-none">
+                  {format(c.at, "HH")}
                 </span>
-              ) : isMonday ? (
-                <span className="text-[8px] font-bold uppercase tracking-spec text-muted-foreground">
-                  W{getISOWeek(d)}
-                </span>
-              ) : null}
-              <div className="flex items-baseline justify-center gap-1 leading-none">
-                <span className="text-[9px] uppercase tracking-spec text-muted-foreground">
-                  {viewMode === "week" ? format(d, "EEE") : format(d, "EEEEE")}
-                </span>
-                <span
-                  className={cn(
-                    "font-mono text-xs tabular-nums",
-                    today ? "font-bold text-foreground" : "font-semibold",
-                  )}
-                >
-                  {format(d, "d")}
+                <span className="font-mono text-[9px] tabular-nums leading-none text-muted-foreground">
+                  :00
                 </span>
               </div>
-            </div>
-          );
-        })}
+            ))
+          : axis.columns.map((c) => {
+              const isMonday = c.at.getDay() === 1;
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={() => onOpenDay(c.at)}
+                  title={`Open ${format(c.at, "EEEE d MMMM")}`}
+                  className={cn(
+                    "border-r last:border-r-0 border-foreground/10 px-1 py-1 text-center flex flex-col justify-end transition-colors hover:bg-foreground/[0.06]",
+                    c.weekend && "bg-foreground/[0.03]",
+                    c.today && "bg-accent/25 hover:bg-accent/35",
+                  )}
+                >
+                  {c.today ? (
+                    <span className="text-[8px] font-bold uppercase tracking-spec text-accent-foreground">
+                      Today
+                    </span>
+                  ) : isMonday ? (
+                    <span className="text-[8px] font-bold uppercase tracking-spec text-muted-foreground">
+                      W{getISOWeek(c.at)}
+                    </span>
+                  ) : null}
+                  <span className="flex items-baseline justify-center gap-1 leading-none">
+                    <span className="text-[9px] uppercase tracking-spec text-muted-foreground">
+                      {viewMode === "week" ? format(c.at, "EEE") : format(c.at, "EEEEE")}
+                    </span>
+                    <span
+                      className={cn(
+                        "font-mono text-xs tabular-nums",
+                        c.today ? "font-bold text-foreground" : "font-semibold",
+                      )}
+                    >
+                      {format(c.at, "d")}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
       </div>
 
       {/* Tail rows */}
@@ -350,49 +435,45 @@ export default function CalendarGrid({
                 </span>
               )}
             </div>
-            {days.map((d, i) => {
-              const today = i === todayIdx;
-              const weekend = d.getDay() === 0 || d.getDay() === 6;
-              return (
-                <button
-                  key={d.toISOString()}
-                  type="button"
-                  disabled={readOnly}
-                  onClick={() => onCreateForCell(a.tailNumber, d)}
-                  className={cn(
-                    "border-r last:border-r-0 border-foreground/[0.07] transition-colors",
-                    !readOnly &&
-                      (grounded
-                        ? "hover:bg-sev-red-bg/50"
-                        : outOfProduction
-                          ? "hover:bg-foreground/[0.09]"
-                          : "hover:bg-accent/15"),
-                    weekend &&
-                      (grounded
-                        ? "bg-sev-red-bg/40"
-                        : outOfProduction
-                          ? "bg-foreground/[0.07]"
-                          : "bg-foreground/[0.03]"),
-                    today && !offline && "bg-accent/10",
-                    readOnly && "cursor-default",
-                  )}
-                  aria-label={`Book ${a.tailNumber} on ${format(d, "PP")}`}
-                />
-              );
-            })}
+            {axis.columns.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                disabled={readOnly}
+                onClick={() => onCreateForCell(a.tailNumber, c.at)}
+                className={cn(
+                  "border-r last:border-r-0 border-foreground/[0.07] transition-colors",
+                  !readOnly &&
+                    (grounded
+                      ? "hover:bg-sev-red-bg/50"
+                      : outOfProduction
+                        ? "hover:bg-foreground/[0.09]"
+                        : "hover:bg-accent/15"),
+                  c.weekend &&
+                    (grounded
+                      ? "bg-sev-red-bg/40"
+                      : outOfProduction
+                        ? "bg-foreground/[0.07]"
+                        : "bg-foreground/[0.03]"),
+                  c.today && !offline && "bg-accent/10",
+                  readOnly && "cursor-default",
+                )}
+                aria-label={`Book ${a.tailNumber} ${
+                  viewMode === "day"
+                    ? `at ${format(c.at, "HH:mm")} on ${format(c.at, "PP")}`
+                    : `on ${format(c.at, "PP")}`
+                }`}
+              />
+            ))}
 
-            {/* Flightlogger (ops) bookings: same block as ours, in blue,
-                placed by the hour. Drawn before our hangar bookings so ours
-                sit on top if the two ever overlap. */}
+            {/* Flightlogger (ops) bookings — blue, drawn first so our
+                hangar bookings sit on top if the two ever overlap. Text is
+                always shown and simply cut off on a short block. */}
             {(flightloggerByTail.get(a.tailNumber) ?? []).map((fb) => {
-              const startPos = windowPosition(fb.start, days);
-              const endPos = windowPosition(fb.end, days);
-              if (endPos <= startPos) return null;
-              const span = endPos - startPos;
-              const past = fb.end.getTime() < Date.now();
-              // Room for the label (and its padding) only on wider blocks;
-              // a padded 5px block would grow past its real time span.
-              const showLabel = viewMode === "week" ? span >= 0.25 : span >= 1;
+              const startMs = fb.start.getTime();
+              const endMs = fb.end.getTime();
+              if (!inWindow(axis, startMs, endMs)) return null;
+              const over = endMs <= nowMs;
               return (
                 <div
                   key={`fl-${fb.id}`}
@@ -401,45 +482,35 @@ export default function CalendarGrid({
                     if (!readOnly) onCreateForCell(a.tailNumber, fb.start);
                   }}
                   className={cn(
-                    "absolute top-1 bottom-1 min-w-[3px] border overflow-hidden flex items-center text-[11px] font-medium transition-colors",
-                    showLabel && "px-1.5",
-                    past
-                      ? "border-fl-edge bg-fl-bg text-fl-fg"
-                      : "border-fl-fill bg-fl-fill text-fl-fill-foreground",
+                    "absolute top-1 bottom-1 min-w-[4px] border overflow-hidden text-[11px] font-medium transition-colors",
+                    over
+                      ? "border-fl-past-edge bg-fl-past-bg text-fl-past-fg"
+                      : "border-fl-edge bg-fl-bg text-fl-fg",
                     !readOnly &&
-                      (past
-                        ? "cursor-pointer hover:bg-fl-bg/70"
-                        : "cursor-pointer hover:bg-fl-fill/90"),
+                      (over
+                        ? "cursor-pointer hover:bg-fl-past-bg/70"
+                        : "cursor-pointer hover:bg-fl-bg/75"),
                   )}
-                  style={{
-                    left: `calc(${TAIL_COL_PX}px + (100% - ${TAIL_COL_PX}px) * ${startPos} / ${dayCount})`,
-                    width: `calc((100% - ${TAIL_COL_PX}px) * ${span} / ${dayCount})`,
-                  }}
+                  style={blockStyle(axis, startMs, endMs)}
                 >
-                  {showLabel && (
-                    <span className="truncate">
-                      {FLIGHTLOGGER_KIND_LABEL[fb.kind]}
+                  <span className="flex h-full items-center gap-1 whitespace-nowrap px-1.5">
+                    <span>{FLIGHTLOGGER_KIND_LABEL[fb.kind]}</span>
+                    <span className="font-mono text-[10px] tabular-nums opacity-80">
+                      {formatClock(fb.start, fb.end)}
                     </span>
-                  )}
+                  </span>
                 </div>
               );
             })}
 
-            {/* Booking blocks layered above the day cells */}
+            {/* Our hangar bookings — green, lighter once over. */}
             {tailBookings.map((b) => {
-              const cols = bookingColumns(b, days);
-              if (!cols) return null;
-              const startCol = cols.startCol;
-              const endCol = cols.endCol;
-              const span = endCol - startCol + 1;
-
-              // Two looks only: solid green until it's over, light green
-              // after. Whether the aircraft is in right now reads off the
-              // calendar itself (SEP, 2026-12-11).
-              const past = isBookingPast(b);
-
-              const left = `calc(${TAIL_COL_PX}px + (100% - ${TAIL_COL_PX}px) * ${startCol} / ${dayCount})`;
-              const width = `calc((100% - ${TAIL_COL_PX}px) * ${span} / ${dayCount})`;
+              const { startMs, endMs } = bookingSpanMs(b);
+              if (!inWindow(axis, startMs, endMs)) return null;
+              const over = isBookingOver(b, now);
+              const clippedLeft = startMs < axis.startMs;
+              const openEnded = b.to == null;
+              const clock = formatBookingClock(b);
 
               const linkedEvents = (b.eventIds ?? [])
                 .map((id) => eventsById.get(id))
@@ -456,6 +527,7 @@ export default function CalendarGrid({
 
               const titleAttr = [
                 a.tailNumber,
+                clock,
                 linkedLocation
                   ? `at ${linkedLocation.name}${linkedLocation.kind === "external" ? " (external)" : ""}`
                   : null,
@@ -465,9 +537,9 @@ export default function CalendarGrid({
                 .filter(Boolean)
                 .join(" · ");
 
-              const chipClass = past
-                ? "bg-hangar-fg/10 text-hangar-fg"
-                : "bg-hangar-fill-foreground/20 text-hangar-fill-foreground";
+              const chipClass = over
+                ? "bg-hangar-past-fg/10 text-hangar-past-fg"
+                : "bg-hangar-fg/10 text-hangar-fg";
 
               return (
                 <button
@@ -479,17 +551,16 @@ export default function CalendarGrid({
                   }}
                   title={titleAttr}
                   className={cn(
-                    "absolute top-1 bottom-1 border text-left px-1.5 flex items-center gap-1 overflow-hidden text-[11px] font-medium transition-colors",
+                    "absolute top-1 bottom-1 min-w-[4px] border p-0 text-left overflow-hidden text-[11px] font-medium transition-colors",
                     "focus:outline-none focus:ring-1 focus:ring-accent focus:ring-offset-0",
-                    past
-                      ? "border-hangar-edge bg-hangar-bg text-hangar-fg hover:bg-hangar-bg/70"
-                      : "border-hangar-fill bg-hangar-fill text-hangar-fill-foreground hover:bg-hangar-fill/90",
-                    cols.clippedLeft && "border-l-0",
+                    over
+                      ? "border-hangar-past-edge bg-hangar-past-bg text-hangar-past-fg hover:bg-hangar-past-bg/70"
+                      : "border-hangar-edge bg-hangar-bg text-hangar-fg hover:bg-hangar-bg/75",
+                    clippedLeft && "border-l-0",
                   )}
                   style={{
-                    left,
-                    width,
-                    ...(cols.openEnded
+                    ...blockStyle(axis, startMs, endMs),
+                    ...(openEnded
                       ? {
                           maskImage:
                             "linear-gradient(to right, black 0%, black 70%, transparent 100%)",
@@ -499,80 +570,95 @@ export default function CalendarGrid({
                       : null),
                   }}
                 >
-                  {linkedLocation && (
-                    <span
-                      className={cn(
-                        "shrink-0 inline-flex items-center gap-0.5 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-spec",
-                        chipClass,
-                      )}
-                      title={`Location: ${linkedLocation.name}`}
-                    >
-                      {linkedLocation.kind === "external" ? (
-                        <MapPin className="h-2.5 w-2.5" />
-                      ) : (
-                        <Building2 className="h-2.5 w-2.5" />
-                      )}
-                      {linkedLocation.name}
-                    </span>
-                  )}
-                  {groups.length === 0 ? (
-                    <span className="truncate">
-                      {notes ?? "Booking"}
-                    </span>
-                  ) : (
-                    groups.map((g, gi) => (
-                      <Fragment key={gi}>
-                        {gi > 0 && (
-                          <span className="shrink-0 opacity-50">|</span>
+                  <span className="flex h-full w-full min-w-0 items-center gap-1 px-1.5">
+                    {clock && (
+                      <span className="shrink-0 font-mono text-[10px] font-semibold tabular-nums">
+                        {clock}
+                      </span>
+                    )}
+                    {linkedLocation && (
+                      <span
+                        className={cn(
+                          "shrink-0 inline-flex items-center gap-0.5 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-spec",
+                          chipClass,
                         )}
-                        {g.wo && (
-                          <span
-                            className={cn(
-                              "shrink-0 px-1 py-0.5 text-[10px] font-mono font-bold tracking-stamp",
-                              chipClass,
-                            )}
-                          >
-                            WO {g.wo}
-                          </span>
+                        title={`Location: ${linkedLocation.name}`}
+                      >
+                        {linkedLocation.kind === "external" ? (
+                          <MapPin className="h-2.5 w-2.5" />
+                        ) : (
+                          <Building2 className="h-2.5 w-2.5" />
                         )}
-                        <span className="truncate shrink min-w-0">
-                          {g.items.map((it, ii) => (
+                        {linkedLocation.name}
+                      </span>
+                    )}
+                    {groups.length === 0 ? (
+                      <span className="truncate">{notes ?? "Booking"}</span>
+                    ) : (
+                      groups.map((g, gi) => (
+                        <Fragment key={gi}>
+                          {gi > 0 && (
+                            <span className="shrink-0 opacity-50">|</span>
+                          )}
+                          {g.wo && (
                             <span
-                              key={ii}
                               className={cn(
-                                it.resolved && "line-through opacity-60",
+                                "shrink-0 px-1 py-0.5 text-[10px] font-mono font-bold tracking-stamp",
+                                chipClass,
                               )}
                             >
-                              {ii > 0 ? " · " : ""}
-                              {it.resolved && (
-                                <Check className="inline h-2.5 w-2.5 mr-0.5" />
-                              )}
-                              {it.label}
+                              WO {g.wo}
                             </span>
-                          ))}
-                        </span>
-                      </Fragment>
-                    ))
-                  )}
-                  {notes && groups.length > 0 && (
-                    <span className="truncate italic opacity-80">
-                      · {notes}
-                    </span>
-                  )}
-                  {notes && (
-                    <StickyNote
-                      className={cn(
-                        "h-3 w-3 shrink-0 ml-auto",
-                        past ? "text-hangar-fg/70" : "text-hangar-fill-foreground/75",
-                      )}
-                    />
-                  )}
+                          )}
+                          <span className="truncate shrink min-w-0">
+                            {g.items.map((it, ii) => (
+                              <span
+                                key={ii}
+                                className={cn(
+                                  it.resolved && "line-through opacity-60",
+                                )}
+                              >
+                                {ii > 0 ? " · " : ""}
+                                {it.resolved && (
+                                  <Check className="inline h-2.5 w-2.5 mr-0.5" />
+                                )}
+                                {it.label}
+                              </span>
+                            ))}
+                          </span>
+                        </Fragment>
+                      ))
+                    )}
+                    {notes && groups.length > 0 && (
+                      <span className="truncate italic opacity-80">
+                        · {notes}
+                      </span>
+                    )}
+                    {notes && (
+                      <StickyNote
+                        className={cn(
+                          "h-3 w-3 shrink-0 ml-auto",
+                          over ? "text-hangar-past-fg/70" : "text-hangar-fg/70",
+                        )}
+                      />
+                    )}
+                  </span>
                 </button>
               );
             })}
           </div>
         );
       })}
+
+      {nowPos != null && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-0 bottom-0 z-10 w-px bg-accent"
+          style={{
+            left: `calc(${TAIL_COL_PX}px + (100% - ${TAIL_COL_PX}px) * ${nowPos} / ${colCount})`,
+          }}
+        />
+      )}
     </div>
   );
 }

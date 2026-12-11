@@ -11,7 +11,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import BookingDialog from "@/components/calendar/BookingDialog";
 import BookingViewDialog from "@/components/calendar/BookingViewDialog";
-import CalendarGrid from "@/components/calendar/CalendarGrid";
+import CalendarGrid, {
+  type CalendarViewMode,
+} from "@/components/calendar/CalendarGrid";
 import { useAuth } from "@/context/AuthContext";
 import { subscribeAircraft } from "@/services/aircraft";
 import { subscribeBookings } from "@/services/bookings";
@@ -31,7 +33,7 @@ import type {
   MaintenanceEvent,
 } from "@/types";
 
-type ViewMode = "week" | "month";
+type ViewMode = CalendarViewMode;
 
 type FlightloggerState =
   | { status: "loading" }
@@ -69,6 +71,7 @@ function daysInMonth(year: number, month: number): number {
 }
 
 function getVisibleDays(viewMode: ViewMode, anchor: Date): Date[] {
+  if (viewMode === "day") return [startOfDay(anchor)];
   if (viewMode === "week") {
     return Array.from({ length: 7 }, (_, i) => addDays(anchor, i));
   }
@@ -79,8 +82,21 @@ function getVisibleDays(viewMode: ViewMode, anchor: Date): Date[] {
 
 type RangeLabel = { range: string; week: string };
 
+// Where a view starts when you switch to it while looking at `day`.
+function anchorFor(viewMode: ViewMode, day: Date): Date {
+  if (viewMode === "day") return startOfDay(day);
+  if (viewMode === "week") return startOfWeekMonday(day);
+  return startOfMonth(day);
+}
+
 function formatRangeLabel(days: Date[], viewMode: ViewMode): RangeLabel {
   if (days.length === 0) return { range: "", week: "" };
+  if (viewMode === "day") {
+    return {
+      range: format(days[0], "EEE d MMM yyyy"),
+      week: `Week ${getISOWeek(days[0])}`,
+    };
+  }
   if (viewMode === "week") {
     const first = days[0];
     const last = days[days.length - 1];
@@ -178,32 +194,32 @@ export default function CalendarPage() {
     [days, viewMode],
   );
 
-  const goPrev = () => {
+  const step = (dir: 1 | -1) => {
     setAnchor((a) =>
-      viewMode === "week" ? addDays(a, -7) : addMonths(a, -1),
+      viewMode === "day"
+        ? addDays(a, dir)
+        : viewMode === "week"
+          ? addDays(a, 7 * dir)
+          : addMonths(a, dir),
     );
   };
-  const goNext = () => {
-    setAnchor((a) =>
-      viewMode === "week" ? addDays(a, 7) : addMonths(a, 1),
-    );
-  };
-  const goToday = () => {
-    setAnchor(
-      viewMode === "week"
-        ? startOfWeekMonday(new Date())
-        : startOfMonth(new Date()),
-    );
-  };
+  const goPrev = () => step(-1);
+  const goNext = () => step(1);
+  const goToday = () => setAnchor(anchorFor(viewMode, new Date()));
 
+  // Switching keeps your place: the day/week/month around what's on screen —
+  // today if it's in view, else the first day shown.
   const switchViewMode = (next: ViewMode) => {
     if (next === viewMode) return;
+    const today = startOfDay(new Date());
+    const inView = days.some((d) => d.getTime() === today.getTime());
     setViewMode(next);
-    setAnchor(
-      next === "week"
-        ? startOfWeekMonday(new Date())
-        : startOfMonth(new Date()),
-    );
+    setAnchor(anchorFor(next, inView ? today : days[0]));
+  };
+
+  const openDay = (day: Date) => {
+    setViewMode("day");
+    setAnchor(startOfDay(day));
   };
 
   const openCreate = (tail = "", from: Date | null = null) => {
@@ -231,6 +247,13 @@ export default function CalendarPage() {
     openEdit(target);
   };
 
+  // Stable object, so the dialog doesn't reset its form whenever this page
+  // re-renders (a Flightlogger fetch landing, a booking snapshot…).
+  const prefill = useMemo(
+    () => ({ tailNumber: prefillTail, from: prefillFrom }),
+    [prefillTail, prefillFrom],
+  );
+
   // Keep the view dialog showing live data if the booking is updated upstream.
   const liveViewingBooking = useMemo(() => {
     if (!viewingBooking) return null;
@@ -252,7 +275,8 @@ export default function CalendarPage() {
           </h1>
           <p className="text-xs text-muted-foreground">
             One row per tail · green = hangar bookings, blue = Flightlogger
-            (ops) bookings, lighter once over · click an empty cell to book.
+            (ops) bookings, lighter once over · click a date for its day view,
+            an empty cell to book.
           </p>
         </div>
         {!isViewer && (
@@ -367,30 +391,22 @@ export default function CalendarPage() {
         </div>
 
         <div className="inline-flex justify-self-end items-stretch border-l border-foreground/15 divide-x divide-foreground/15">
-          <button
-            type="button"
-            onClick={() => switchViewMode("week")}
-            className={cn(
-              "px-3 py-1.5 text-[11px] font-semibold uppercase tracking-spec transition-colors",
-              viewMode === "week"
-                ? "bg-foreground text-background"
-                : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
-            )}
-          >
-            Week
-          </button>
-          <button
-            type="button"
-            onClick={() => switchViewMode("month")}
-            className={cn(
-              "px-3 py-1.5 text-[11px] font-semibold uppercase tracking-spec transition-colors",
-              viewMode === "month"
-                ? "bg-foreground text-background"
-                : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
-            )}
-          >
-            Month
-          </button>
+          {(["day", "week", "month"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => switchViewMode(m)}
+              aria-pressed={viewMode === m}
+              className={cn(
+                "px-3 py-1.5 text-[11px] font-semibold uppercase tracking-spec transition-colors",
+                viewMode === m
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
+              )}
+            >
+              {m === "day" ? "Day" : m === "week" ? "Week" : "Month"}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -405,9 +421,10 @@ export default function CalendarPage() {
         viewMode={viewMode}
         readOnly={isViewer}
         onSelectBooking={(b) => openView(b)}
-        onCreateForCell={(tail, day) =>
-          isViewer ? undefined : openCreate(tail, day)
+        onCreateForCell={(tail, at) =>
+          isViewer ? undefined : openCreate(tail, at)
         }
+        onOpenDay={openDay}
       />
 
       <BookingDialog
@@ -417,7 +434,7 @@ export default function CalendarPage() {
         events={events}
         defects={defects}
         booking={editingBooking}
-        prefill={{ tailNumber: prefillTail, from: prefillFrom }}
+        prefill={prefill}
       />
 
       <BookingViewDialog

@@ -18,6 +18,7 @@ import { normaliseTailNumber } from "@/lib/tails";
 import { logAudit } from "@/services/audit";
 import { requireCurrentUserCtx } from "@/lib/currentUser";
 import { formatBookingRange } from "@/lib/format";
+import { bookingFirstDayMs, bookingSpanMs } from "@/lib/bookingTime";
 import type { Booking, BookingItemResolution } from "@/types";
 
 const bookingsCol = () => collection(db, "bookings");
@@ -27,6 +28,9 @@ const defectDocRef = (id: string) => doc(db, "defects", id);
 
 export type BookingInput = {
   tailNumber: string;
+  // All-day: `from`/`to` are local midnights of the first/last day. Timed:
+  // exact start/end moments, and `to` is required.
+  allDay: boolean;
   from: Date;
   to: Date | null;
   eventIds: string[];
@@ -39,23 +43,37 @@ export type BookingPatch = Partial<BookingInput>;
 
 const OPEN_ENDED = Number.POSITIVE_INFINITY;
 
-function rangeMs(from: Date | Timestamp, to: Date | Timestamp | null) {
-  const fromMs = from instanceof Timestamp ? from.toMillis() : from.getTime();
-  const toMs = to == null
-    ? OPEN_ENDED
-    : to instanceof Timestamp
-      ? to.toMillis()
-      : to.getTime();
-  return { fromMs, toMs };
+// Spans are end-exclusive (see bookingSpanMs), so 08:00–12:00 and
+// 12:00–16:00 on the same day don't clash, while two all-day bookings that
+// share a date still do.
+function rangesOverlap(
+  aStartMs: number,
+  aEndMs: number,
+  bStartMs: number,
+  bEndMs: number,
+): boolean {
+  return aStartMs < bEndMs && bStartMs < aEndMs;
 }
 
-function rangesOverlap(
-  aFromMs: number,
-  aToMs: number,
-  bFromMs: number,
-  bToMs: number,
-): boolean {
-  return aFromMs <= bToMs && bFromMs <= aToMs;
+// Shared checks for create + update. Throws with a user-facing message.
+function validateTimes(allDay: boolean, from: Date, to: Date | null): void {
+  if (!(from instanceof Date) || isNaN(from.valueOf())) {
+    throw new Error("From date is required.");
+  }
+  if (to == null) {
+    if (!allDay) throw new Error("A booking with times needs an end time.");
+    return;
+  }
+  if (!(to instanceof Date) || isNaN(to.valueOf())) {
+    throw new Error("To date is invalid.");
+  }
+  if (allDay ? to < from : to <= from) {
+    throw new Error(
+      allDay
+        ? "'To' date must be on or after 'From' date."
+        : "The end time must be after the start time.",
+    );
+  }
 }
 
 function docToBooking(id: string, data: Record<string, unknown>): Booking {
@@ -82,6 +100,7 @@ function docToBooking(id: string, data: Record<string, unknown>): Booking {
     tailNumber: data.tailNumber as string,
     from: data.from as Timestamp,
     to: (data.to as Timestamp | null) ?? null,
+    allDay: data.allDay !== false,
     eventIds,
     defectIds,
     locationId: (data.locationId as string | null) ?? null,
@@ -110,18 +129,23 @@ async function fetchBookingsForTail(tail: string): Promise<Booking[]> {
 
 function validateNoOverlap(
   tail: string,
+  allDay: boolean,
   fromDate: Date,
   toDate: Date | null,
   existing: Booking[],
   ignoreId: string | null,
 ): void {
-  const { fromMs, toMs } = rangeMs(fromDate, toDate);
+  const mine = bookingSpanMs({
+    allDay,
+    from: Timestamp.fromDate(fromDate),
+    to: toDate ? Timestamp.fromDate(toDate) : null,
+  });
   for (const b of existing) {
     if (b.id === ignoreId) continue;
-    const { fromMs: bFromMs, toMs: bToMs } = rangeMs(b.from, b.to);
-    if (rangesOverlap(fromMs, toMs, bFromMs, bToMs)) {
+    const theirs = bookingSpanMs(b);
+    if (rangesOverlap(mine.startMs, mine.endMs, theirs.startMs, theirs.endMs)) {
       throw new Error(
-        `Overlaps an existing booking on ${tail} (${formatBookingRange(b.from, b.to)}). Adjust the dates or edit the existing booking.`,
+        `Overlaps an existing booking on ${tail} (${formatBookingRange(b.from, b.to, b.allDay)}). Adjust the dates or edit the existing booking.`,
       );
     }
   }
@@ -131,6 +155,7 @@ const locationDocRef = (id: string) => doc(db, "locations", id);
 
 async function describeForAudit(input: {
   tailNumber: string;
+  allDay: boolean;
   from: Date;
   to: Date | null;
   eventIds: string[];
@@ -141,6 +166,7 @@ async function describeForAudit(input: {
   const range = formatBookingRange(
     Timestamp.fromDate(input.from),
     input.to ? Timestamp.fromDate(input.to) : null,
+    input.allDay,
   );
   const parts: string[] = [range];
   if (input.eventIds.length > 0) {
@@ -225,17 +251,7 @@ async function validateDefectsBelongToTail(
 export async function createBooking(input: BookingInput): Promise<string> {
   const tail = normaliseTailNumber(input.tailNumber);
   if (!tail) throw new Error("Tail number is required.");
-  if (!(input.from instanceof Date) || isNaN(input.from.valueOf())) {
-    throw new Error("From date is required.");
-  }
-  if (input.to != null) {
-    if (!(input.to instanceof Date) || isNaN(input.to.valueOf())) {
-      throw new Error("To date is invalid.");
-    }
-    if (input.to < input.from) {
-      throw new Error("'To' date must be on or after 'From' date.");
-    }
-  }
+  validateTimes(input.allDay, input.from, input.to);
   const eventIds = Array.from(new Set(input.eventIds.filter((id) => !!id)));
   const defectIds = Array.from(new Set(input.defectIds));
   const locationId = input.locationId || null;
@@ -245,11 +261,12 @@ export async function createBooking(input: BookingInput): Promise<string> {
   if (defectIds.length > 0) await validateDefectsBelongToTail(defectIds, tail);
 
   const existing = await fetchBookingsForTail(tail);
-  validateNoOverlap(tail, input.from, input.to, existing, null);
+  validateNoOverlap(tail, input.allDay, input.from, input.to, existing, null);
 
   const user = requireCurrentUserCtx();
   const ref = await addDoc(bookingsCol(), {
     tailNumber: tail,
+    allDay: input.allDay,
     from: Timestamp.fromDate(input.from),
     to: input.to ? Timestamp.fromDate(input.to) : null,
     eventIds,
@@ -263,6 +280,7 @@ export async function createBooking(input: BookingInput): Promise<string> {
 
   const summary = await describeForAudit({
     tailNumber: tail,
+    allDay: input.allDay,
     from: input.from,
     to: input.to,
     eventIds,
@@ -295,17 +313,8 @@ export async function updateBooking(
     patch.from !== undefined ? patch.from : prev.from.toDate();
   const toDate =
     patch.to !== undefined ? patch.to : (prev.to ? prev.to.toDate() : null);
-  if (!(fromDate instanceof Date) || isNaN(fromDate.valueOf())) {
-    throw new Error("From date is required.");
-  }
-  if (toDate != null) {
-    if (!(toDate instanceof Date) || isNaN(toDate.valueOf())) {
-      throw new Error("To date is invalid.");
-    }
-    if (toDate < fromDate) {
-      throw new Error("'To' date must be on or after 'From' date.");
-    }
-  }
+  const allDay = patch.allDay !== undefined ? patch.allDay : prev.allDay;
+  validateTimes(allDay, fromDate, toDate);
   const eventIds =
     patch.eventIds !== undefined
       ? Array.from(new Set(patch.eventIds.filter((id) => !!id)))
@@ -325,11 +334,12 @@ export async function updateBooking(
   if (defectIds.length > 0) await validateDefectsBelongToTail(defectIds, tail);
 
   const existing = await fetchBookingsForTail(tail);
-  validateNoOverlap(tail, fromDate, toDate, existing, id);
+  validateNoOverlap(tail, allDay, fromDate, toDate, existing, id);
 
   await updateDoc(bookingDoc(id), {
     updatedAt: serverTimestamp(),
     tailNumber: tail,
+    allDay,
     from: Timestamp.fromDate(fromDate),
     to: toDate ? Timestamp.fromDate(toDate) : null,
     // Write the array form going forward; clear the legacy scalar so a doc
@@ -343,6 +353,7 @@ export async function updateBooking(
 
   const beforeStr = await describeForAudit({
     tailNumber: prev.tailNumber,
+    allDay: prev.allDay,
     from: prev.from.toDate(),
     to: prev.to ? prev.to.toDate() : null,
     eventIds: prev.eventIds,
@@ -352,6 +363,7 @@ export async function updateBooking(
   });
   const afterStr = await describeForAudit({
     tailNumber: tail,
+    allDay,
     from: fromDate,
     to: toDate,
     eventIds,
@@ -384,6 +396,7 @@ export async function deleteBooking(id: string): Promise<void> {
   if (prev) {
     const summary = await describeForAudit({
       tailNumber: prev.tailNumber,
+      allDay: prev.allDay,
       from: prev.from.toDate(),
       to: prev.to ? prev.to.toDate() : null,
       eventIds: prev.eventIds,
@@ -418,7 +431,7 @@ export function upcomingBookingsForTail(
   const upcoming: Booking[] = [];
   for (const b of bookings) {
     if (b.tailNumber !== tail) continue;
-    const fromMs = b.from.toMillis();
+    const fromMs = bookingFirstDayMs(b);
     const toMs = b.to ? b.to.toMillis() : OPEN_ENDED;
     if (fromMs <= todayMs && todayMs <= toMs) active.push(b);
     else if (fromMs > todayMs) upcoming.push(b);
@@ -472,7 +485,7 @@ export function isBookingActive(
     now.getDate(),
   );
   const todayMs = startOfToday.getTime();
-  const fromMs = booking.from.toMillis();
+  const fromMs = bookingFirstDayMs(booking);
   const toMs = booking.to ? booking.to.toMillis() : OPEN_ENDED;
   return fromMs <= todayMs && todayMs <= toMs;
 }

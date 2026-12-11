@@ -423,6 +423,12 @@ export default function OverviewPage() {
   const [ttafTarget, setTtafTarget] = useState<Aircraft | null>(null);
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
   const [bookingPrefillTail, setBookingPrefillTail] = useState<string>("");
+  // Stable object, so the booking dialog doesn't reset its form whenever this
+  // page re-renders while it's open.
+  const bookingPrefill = useMemo(
+    () => ({ tailNumber: bookingPrefillTail }),
+    [bookingPrefillTail],
+  );
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
   const [viewingBooking, setViewingBooking] = useState<Booking | null>(null);
   const [notesTarget, setNotesTarget] = useState<NotesTarget | null>(null);
@@ -1693,7 +1699,7 @@ export default function OverviewPage() {
         events={allEvents}
         defects={allDefects}
         booking={editingBooking}
-        prefill={{ tailNumber: bookingPrefillTail }}
+        prefill={bookingPrefill}
       />
       <BookingViewDialog
         booking={liveViewingBooking}

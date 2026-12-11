@@ -74,15 +74,19 @@ Ops plans in Flightlogger's booking calendar; the Maintenance Calendar now shows
 
 - **`api/flightlogger-bookings.ts`**: Edge proxy, same token-hiding pattern as the TTAF sync. `GET ?from=&to=` (ISO, window ≤ 45 days). The hardcoded query returns only tail, kind, start/end and status. **No names**: SEP's decision, "we just need to know if the plane is available". Cancelled bookings and unapproved rental requests are dropped. It's an open endpoint, like `flightlogger-sync`.
 - **`src/services/flightloggerBookings.ts`**: fetches the visible window and caches it in memory for 5 min. Nothing goes to Firestore. Only works on live Vercel.
-- **Display: two colours only** (SEP, 2026-12-11).
-  - Our hangar bookings are **green** (`hangar-*`): solid before/during, light green once over.
-  - Flightlogger bookings are **blue** (`fl-*`): solid before/during, light blue once over.
-  - The FL block is the same full-height block as ours, in the tail's own row, placed by the hour. Each day column covers 06–22.
-  - No special "in hangar now" look; the old navy/white blocks are gone. The card's booking chips stay neutral.
-  - Ours are drawn on top. The kind label shows only where a block is wide enough.
-  - Own fleet only. **Flightlogger's own maintenance blocks are hidden**, because our hangar booking is the record of the visit.
-  - Toolbar has a Flightlogger on/off switch, the fetch time and a refresh button.
-- **Still to do (decided):** our own bookings get "All day" by default plus optional hours. This touches the in-hangar countdown, closeout, card chips and presenter, which all assume whole days today.
+- **Views:** Day / Week / Month. Every view is one time scale (`CalendarGrid`'s axis): in Week and Month each day column covers 06–22. Timed blocks pin to the column edges outside those hours, and all-day blocks fill the column. The Day view has hour columns, 06–22 by default, widening when a booking starts or ends outside that range. Clicking a date in the week/month header opens that day. A "now" line shows in the Day and Week views.
+- **Two colours only, both light** (SEP, 2026-12-11):
+  - Hangar bookings are green (`hangar-*`). Flightlogger bookings are blue (`fl-*`). Once a booking is over it uses the even lighter `*-past-*` tokens.
+  - There is no "in hangar now" colour; the old navy/white blocks are gone.
+  - The card's booking chips stay neutral.
+  - Every block shows its text and is simply cut off when short. FL blocks show the kind plus the clock time. Ours are drawn on top if the two overlap.
+- **Own fleet only.** **Flightlogger's own maintenance blocks are hidden**, because our hangar booking is the record of the visit.
+- **Toolbar:** a Flightlogger on/off switch, the fetch time and a refresh button.
+- **Hangar bookings can be timed:** `Booking.allDay`.
+  - Absent means true, and every older booking is all-day. All-day bookings keep storing midnights of the first and last day.
+  - A timed booking stores exact start and end, always has an end, and can't be open-ended.
+  - The booking dialog (calendar + overview) has an **All day** tick box, ticked by default, with 24-hour `TimeInput` fields behind it. Clicking an hour cell in the Day view pre-fills the times but still starts as all day.
+  - **Rule:** the calendar and the overlap check use the exact span (`bookingSpanMs`, end-exclusive). Everything else (in hangar, rolled out, closeout, chips, WO reminder) reasons in whole days, via `bookingFirstDayMs`. A timed booking counts for every day it touches. Helpers are in `src/lib/bookingTime.ts`: use them, don't re-derive.
 
 ## External (customer) aircraft (built 2026-11-30)
 

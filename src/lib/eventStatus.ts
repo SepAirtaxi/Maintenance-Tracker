@@ -1,4 +1,5 @@
 import { differenceInCalendarDays } from "date-fns";
+import { bookingFirstDayMs } from "@/lib/bookingTime";
 import type {
   Booking,
   Defect,
@@ -259,7 +260,8 @@ export function buildBookingPhases(
     if (!prev || PHASE_RANK[p] > PHASE_RANK[prev]) m.set(id, p);
   };
   for (const b of bookings) {
-    const fromMs = b.from.toMillis();
+    // By whole days: a timed booking is "in hangar" for the day(s) it touches.
+    const fromMs = bookingFirstDayMs(b);
     const toMs = b.to ? b.to.toMillis() : Number.POSITIVE_INFINITY;
     const phase: BookingPhase =
       toMs < startOfToday
@@ -772,7 +774,7 @@ export function getWoReminderCandidates(
     if (prev == null || ms < prev) m.set(id, ms);
   };
   for (const b of bookings) {
-    const fromMs = b.from.toMillis();
+    const fromMs = bookingFirstDayMs(b);
     if (fromMs >= cutoffEndMs) continue;
     const live = b.to == null || b.to.toMillis() >= startOfToday;
     for (const id of b.eventIds ?? []) {

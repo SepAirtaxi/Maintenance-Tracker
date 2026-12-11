@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DateInput } from "@/components/ui/date-input";
+import { TimeInput, parseHm } from "@/components/ui/time-input";
 import { Label } from "@/components/ui/label";
 import { createBooking, deleteBooking, updateBooking } from "@/services/bookings";
 import { subscribeLocations } from "@/services/locations";
@@ -32,9 +33,21 @@ type Props = {
   defects: Defect[];
   // Edit mode: pass the booking to edit. Create mode: pass null.
   booking: Booking | null;
-  // Create-mode prefill (tail & from date).
+  // Create-mode prefill (tail & from date). A `from` with a clock time (a
+  // click on an hour in the day view) also pre-fills the time fields, but the
+  // booking still starts as All day — untick it to use them.
   prefill?: { tailNumber?: string; from?: Date | null };
 };
+
+function dateToInputTime(d: Date): string {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function withTime(day: Date, hhmm: string): Date | null {
+  const t = parseHm(hhmm);
+  if (!t) return null;
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), t.h, t.m);
+}
 
 function tsToInputDate(ts: Timestamp | null | undefined): string {
   if (!ts) return "";
@@ -68,6 +81,9 @@ export default function BookingDialog({
   const [tail, setTail] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [allDay, setAllDay] = useState(true);
+  const [fromTime, setFromTime] = useState("");
+  const [toTime, setToTime] = useState("");
   const [openEnded, setOpenEnded] = useState(false);
   const [eventIds, setEventIds] = useState<string[]>([]);
   const [defectIds, setDefectIds] = useState<string[]>([]);
@@ -90,6 +106,11 @@ export default function BookingDialog({
       setTail(booking.tailNumber);
       setFrom(tsToInputDate(booking.from));
       setTo(tsToInputDate(booking.to));
+      setAllDay(booking.allDay);
+      setFromTime(booking.allDay ? "" : dateToInputTime(booking.from.toDate()));
+      setToTime(
+        booking.allDay || !booking.to ? "" : dateToInputTime(booking.to.toDate()),
+      );
       setOpenEnded(booking.to == null);
       setEventIds(booking.eventIds ?? []);
       setDefectIds(booking.defectIds ?? []);
@@ -99,6 +120,15 @@ export default function BookingDialog({
       setTail(prefill?.tailNumber ?? "");
       setFrom(prefill?.from ? dateToInputDate(prefill.from) : "");
       setTo("");
+      setAllDay(true);
+      const pf = prefill?.from ?? null;
+      if (pf && (pf.getHours() !== 0 || pf.getMinutes() !== 0)) {
+        setFromTime(dateToInputTime(pf));
+        setToTime(dateToInputTime(new Date(pf.getTime() + 60 * 60 * 1000)));
+      } else {
+        setFromTime("");
+        setToTime("");
+      }
       setOpenEnded(false);
       setEventIds([]);
       setDefectIds([]);
@@ -175,6 +205,17 @@ export default function BookingDialog({
     });
   }, [normalisedTail, eventOptions, defectOptions, isEdit]);
 
+  // Unticking All day: a timed booking is usually one day, so the To date
+  // follows From, and empty times get a working-day default.
+  const changeAllDay = (next: boolean) => {
+    setAllDay(next);
+    if (next) return;
+    setOpenEnded(false);
+    if (!to && from) setTo(from);
+    if (!fromTime) setFromTime("08:00");
+    if (!toTime) setToTime("16:00");
+  };
+
   const toggleEvent = (id: string) => {
     setEventIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
@@ -204,28 +245,46 @@ export default function BookingDialog({
       );
       return;
     }
-    const fromDate = inputDateToDate(from);
-    if (!fromDate) {
+    const fromDay = inputDateToDate(from);
+    if (!fromDay) {
       setError("From date is required.");
       return;
     }
+    let fromDate: Date = fromDay;
     let toDate: Date | null = null;
-    if (!openEnded) {
-      toDate = inputDateToDate(to);
-      if (!toDate) {
-        setError("To date is required (or check 'Unknown release date').");
+    if (allDay) {
+      if (!openEnded) {
+        toDate = inputDateToDate(to);
+        if (!toDate) {
+          setError("To date is required (or check 'Unknown release date').");
+          return;
+        }
+        if (toDate < fromDate) {
+          setError("'To' date must be on or after 'From' date.");
+          return;
+        }
+      }
+    } else {
+      const toDay = inputDateToDate(to) ?? fromDay;
+      const start = withTime(fromDay, fromTime);
+      const end = withTime(toDay, toTime);
+      if (!start || !end) {
+        setError("Enter a start and end time as HH:MM (or tick All day).");
         return;
       }
-      if (toDate < fromDate) {
-        setError("'To' date must be on or after 'From' date.");
+      if (end <= start) {
+        setError("The end time must be after the start time.");
         return;
       }
+      fromDate = start;
+      toDate = end;
     }
     setSaving(true);
     try {
       if (isEdit && booking) {
         await updateBooking(booking.id, {
           tailNumber: normalisedTail,
+          allDay,
           from: fromDate,
           to: toDate,
           eventIds,
@@ -236,6 +295,7 @@ export default function BookingDialog({
       } else {
         await createBooking({
           tailNumber: normalisedTail,
+          allDay,
           from: fromDate,
           to: toDate,
           eventIds,
@@ -291,8 +351,9 @@ export default function BookingDialog({
               {isEdit ? `Edit booking — ${booking?.tailNumber}` : "New booking"}
             </DialogTitle>
             <DialogDescription>
-              Books an aircraft into the maintenance hangar. Link an event
-              from the overview to surface its WO# on the calendar block.
+              Books an aircraft into the maintenance hangar — whole days, or
+              untick All day to set times. Link an event from the overview to
+              surface its WO# on the calendar block.
             </DialogDescription>
           </DialogHeader>
 
@@ -330,12 +391,27 @@ export default function BookingDialog({
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2 min-w-0">
                 <Label htmlFor="bookingFrom">From</Label>
-                <DateInput
-                  id="bookingFrom"
-                  value={from}
-                  onChange={setFrom}
-                  required
-                />
+                <div
+                  className={cn(
+                    "grid gap-2",
+                    !allDay && "grid-cols-[minmax(0,1fr)_76px]",
+                  )}
+                >
+                  <DateInput
+                    id="bookingFrom"
+                    value={from}
+                    onChange={setFrom}
+                    required
+                  />
+                  {!allDay && (
+                    <TimeInput
+                      value={fromTime}
+                      onChange={setFromTime}
+                      required
+                      aria-label="Start time"
+                    />
+                  )}
+                </div>
               </div>
               <div className="space-y-2 min-w-0">
                 <Label
@@ -344,31 +420,77 @@ export default function BookingDialog({
                 >
                   To
                 </Label>
-                <DateInput
-                  id="bookingTo"
-                  value={openEnded ? "" : to}
-                  min={from || undefined}
-                  onChange={setTo}
-                  disabled={openEnded}
-                  placeholder={openEnded ? "open-ended" : undefined}
-                />
+                <div
+                  className={cn(
+                    "grid gap-2",
+                    !allDay && "grid-cols-[minmax(0,1fr)_76px]",
+                  )}
+                >
+                  <DateInput
+                    id="bookingTo"
+                    value={openEnded ? "" : to}
+                    min={from || undefined}
+                    onChange={setTo}
+                    disabled={openEnded}
+                    placeholder={openEnded ? "open-ended" : undefined}
+                  />
+                  {!allDay && (
+                    <TimeInput
+                      value={toTime}
+                      onChange={setToTime}
+                      required
+                      aria-label="End time"
+                    />
+                  )}
+                </div>
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={openEnded}
-                onChange={(e) => setOpenEnded(e.target.checked)}
-                className="h-4 w-4 rounded border-input"
-              />
-              <span>
-                Unknown release date{" "}
-                <span className="text-muted-foreground">
-                  (e.g. waiting on parts)
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <label
+                className={cn(
+                  "flex items-center gap-2 text-sm select-none",
+                  openEnded ? "text-muted-foreground" : "cursor-pointer",
+                )}
+                title={
+                  openEnded
+                    ? "An open-ended booking is always all day"
+                    : undefined
+                }
+              >
+                <input
+                  type="checkbox"
+                  checked={allDay}
+                  disabled={openEnded}
+                  onChange={(e) => changeAllDay(e.target.checked)}
+                  className="h-4 w-4 rounded border-input"
+                />
+                <span>All day</span>
+              </label>
+              <label
+                className={cn(
+                  "flex items-center gap-2 text-sm select-none",
+                  allDay ? "cursor-pointer" : "text-muted-foreground",
+                )}
+                title={
+                  allDay ? undefined : "Only all-day bookings can be open-ended"
+                }
+              >
+                <input
+                  type="checkbox"
+                  checked={openEnded}
+                  disabled={!allDay}
+                  onChange={(e) => setOpenEnded(e.target.checked)}
+                  className="h-4 w-4 rounded border-input"
+                />
+                <span>
+                  Unknown release date{" "}
+                  <span className="text-muted-foreground">
+                    (e.g. waiting on parts)
+                  </span>
                 </span>
-              </span>
-            </label>
+              </label>
+            </div>
 
             <div className="space-y-2">
               <Label>Linked events (optional)</Label>

@@ -114,10 +114,20 @@ export default function BookingViewDialog({
   const durationLabel =
     toMs == null
       ? "Open-ended"
-      : (() => {
-          const n = daysBetween(fromMs, toMs);
-          return n === 1 ? "1 day" : `${n} days`;
-        })();
+      : booking.allDay
+        ? (() => {
+            const n = daysBetween(fromMs, toMs);
+            return n === 1 ? "1 day" : `${n} days`;
+          })()
+        : (() => {
+            // Timed booking: hours and minutes ("4 h 30 min").
+            const mins = Math.round((toMs - fromMs) / 60000);
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return [h > 0 ? `${h} h` : null, m > 0 ? `${m} min` : null]
+              .filter(Boolean)
+              .join(" ") || "0 min";
+          })();
 
   const notes = booking.notes?.trim() || "";
 
@@ -140,7 +150,7 @@ export default function BookingViewDialog({
                 Hangar period
               </div>
               <div className="font-mono text-sm tabular-nums mt-0.5">
-                {formatBookingRange(booking.from, booking.to)}
+                {formatBookingRange(booking.from, booking.to, booking.allDay)}
               </div>
             </div>
             <div className="border border-foreground/15 bg-card px-3 py-2">

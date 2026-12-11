@@ -87,20 +87,23 @@
        how it stands, so they're kept apart from the sev-* scale even where
        the hue is near. Two colours only (SEP, 2026-12-11): green = our own
        hangar bookings (Maintenance Tracker), blue = ops bookings from
-       Flightlogger. `fill` is the solid block before/during the booking
-       (with `fill-foreground` ink, ≥5:1), `bg` + `edge` + `fg` the light
-       block once it's over. Calendar only: the card's booking chips stay
-       neutral, and AD emerald / SB cobalt never share its screen. */
-    --hangar-fill: 145 50% 32%;
-    --hangar-fill-foreground: 0 0% 100%;
-    --hangar-bg: 140 45% 90%;
-    --hangar-edge: 145 35% 68%;
-    --hangar-fg: 145 55% 22%;
-    --fl-fill: 211 65% 42%;
-    --fl-fill-foreground: 0 0% 100%;
-    --fl-bg: 210 75% 93%;
-    --fl-edge: 211 50% 74%;
-    --fl-fg: 211 70% 28%;
+       Flightlogger. Both stay light: `bg`/`edge`/`fg` is the block before
+       and during the booking, `past-*` the even lighter block once it's
+       over (past ink still ≥4.5:1 on its wash). Calendar only: the card's
+       booking chips stay neutral, and AD emerald / SB cobalt never share
+       its screen. */
+    --hangar-bg: 140 48% 84%;
+    --hangar-edge: 145 38% 62%;
+    --hangar-fg: 148 55% 20%;
+    --hangar-past-bg: 140 40% 94%;
+    --hangar-past-edge: 142 30% 80%;
+    --hangar-past-fg: 145 25% 36%;
+    --fl-bg: 210 80% 87%;
+    --fl-edge: 211 55% 64%;
+    --fl-fg: 213 65% 24%;
+    --fl-past-bg: 210 70% 96%;
+    --fl-past-edge: 211 45% 84%;
+    --fl-past-fg: 212 30% 40%;
 
     /* AD/SB identity (AD/SB Manager) — which KIND of document a number is,
        never how it stands, so the ID box reads apart from the answer chips:
