@@ -8,6 +8,10 @@ import {
   buildBookingGroups,
   describeBookingGroups,
 } from "@/lib/bookingDisplay";
+import {
+  FLIGHTLOGGER_KIND_LABEL,
+  type FlightloggerBooking,
+} from "@/services/flightloggerBookings";
 import type {
   Aircraft,
   Booking,
@@ -20,6 +24,9 @@ type Props = {
   days: Date[];
   fleet: Aircraft[];
   bookings: Booking[];
+  // Ops-side bookings from Flightlogger, already filtered to the ones to
+  // show (own fleet, no maintenance blocks). Empty when switched off.
+  flightloggerBookings: FlightloggerBooking[];
   events: MaintenanceEvent[];
   defects: Defect[];
   locations: Location[];
@@ -99,6 +106,35 @@ function bookingColumns(
   return { startCol, endCol, clippedLeft, clippedRight, openEnded };
 }
 
+// Flightlogger bookings are placed by the hour. Each day column stands for
+// FL_DAY_START_H–FL_DAY_END_H, so daytime flying isn't squeezed into the
+// middle of a 24-hour column; anything earlier or later pins to the edge.
+const FL_DAY_START_H = 6;
+const FL_DAY_END_H = 22;
+
+// Position of a moment on the visible window, in day-columns from the left
+// (0 … days.length). Before the window → 0, after it → days.length.
+function windowPosition(t: Date, days: Date[]): number {
+  for (let i = 0; i < days.length; i++) {
+    if (isSameDay(days[i], t)) {
+      const h = t.getHours() + t.getMinutes() / 60;
+      const f = (h - FL_DAY_START_H) / (FL_DAY_END_H - FL_DAY_START_H);
+      return i + Math.min(1, Math.max(0, f));
+    }
+  }
+  return t.getTime() < days[0].getTime() ? 0 : days.length;
+}
+
+function formatFlightloggerTitle(tail: string, fb: FlightloggerBooking): string {
+  const sameDay = isSameDay(fb.start, fb.end);
+  const range = `${format(fb.start, "EEE dd.MM HH:mm")}–${format(
+    fb.end,
+    sameDay ? "HH:mm" : "EEE dd.MM HH:mm",
+  )}`;
+  const done = fb.status === "COMPLETED" ? " · completed" : "";
+  return `${tail} · Flightlogger · ${FLIGHTLOGGER_KIND_LABEL[fb.kind]} · ${range}${done}`;
+}
+
 function isBookingActiveOnNow(b: Booking): boolean {
   const now = startOfDay(new Date()).getTime();
   const from = b.from.toMillis();
@@ -115,6 +151,7 @@ export default function CalendarGrid({
   days,
   fleet,
   bookings,
+  flightloggerBookings,
   events,
   defects,
   locations,
@@ -135,6 +172,16 @@ export default function CalendarGrid({
     }
     return m;
   }, [bookings]);
+
+  const flightloggerByTail = useMemo(() => {
+    const m = new Map<string, FlightloggerBooking[]>();
+    for (const fb of flightloggerBookings) {
+      const arr = m.get(fb.tailNumber) ?? [];
+      arr.push(fb);
+      m.set(fb.tailNumber, arr);
+    }
+    return m;
+  }, [flightloggerBookings]);
 
   const eventsById = useMemo(() => {
     const m = new Map<string, MaintenanceEvent>();
@@ -338,6 +385,40 @@ export default function CalendarGrid({
                   )}
                   aria-label={`Book ${a.tailNumber} on ${format(d, "PP")}`}
                 />
+              );
+            })}
+
+            {/* Flightlogger (ops) bookings: slimmer, pale bars placed by the
+                hour, drawn before our hangar bookings so ours sit on top. */}
+            {(flightloggerByTail.get(a.tailNumber) ?? []).map((fb) => {
+              const startPos = windowPosition(fb.start, days);
+              const endPos = windowPosition(fb.end, days);
+              if (endPos <= startPos) return null;
+              const span = endPos - startPos;
+              const past = fb.end.getTime() < Date.now();
+              return (
+                <div
+                  key={`fl-${fb.id}`}
+                  title={formatFlightloggerTitle(a.tailNumber, fb)}
+                  onClick={() => {
+                    if (!readOnly) onCreateForCell(a.tailNumber, fb.start);
+                  }}
+                  className={cn(
+                    "absolute top-[9px] bottom-[9px] min-w-[3px] border border-fl-edge bg-fl-bg overflow-hidden flex items-center",
+                    past && "opacity-50",
+                    !readOnly && "cursor-pointer",
+                  )}
+                  style={{
+                    left: `calc(${TAIL_COL_PX}px + (100% - ${TAIL_COL_PX}px) * ${startPos} / ${dayCount})`,
+                    width: `calc((100% - ${TAIL_COL_PX}px) * ${span} / ${dayCount})`,
+                  }}
+                >
+                  {viewMode === "week" && span >= 0.45 && (
+                    <span className="truncate px-1 text-[10px] font-medium leading-none text-fl-fg">
+                      {FLIGHTLOGGER_KIND_LABEL[fb.kind]}
+                    </span>
+                  )}
+                </div>
               );
             })}
 

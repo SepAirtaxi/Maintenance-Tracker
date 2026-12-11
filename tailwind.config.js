@@ -82,6 +82,12 @@ export default {
           edge: "hsl(var(--ext-edge))",
           fg: "hsl(var(--ext-fg))",
         },
+        fl: {
+          fill: "hsl(var(--fl-fill))",
+          bg: "hsl(var(--fl-bg))",
+          edge: "hsl(var(--fl-edge))",
+          fg: "hsl(var(--fl-fg))",
+        },
         ad: {
           fill: "hsl(var(--ad-fill))",
           "fill-foreground": "hsl(var(--ad-fill-foreground))",

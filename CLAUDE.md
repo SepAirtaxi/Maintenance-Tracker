@@ -68,6 +68,15 @@ TTAF for piston aircraft is auto-pulled from the Flightlogger GraphQL API; the o
 - `flightlogger.md` at repo root is gitignored locally but the original token leaked into git history at commit `24b942d` before the gitignore — that token has been rotated.
 - Firestore rules: `meta/{docId}` is readable by any signed-in user, writable by members only (required by the global indicator subscription).
 
+## Flightlogger bookings on the calendar (step 1, read-only, built 2026-12-11)
+
+Ops plans in Flightlogger's booking calendar; the Maintenance Calendar now shows those bookings so both sides see one picture. **Step 1 is read-only**, so CEO and ops can review it. Step 2, if they approve, makes it two-way: our hangar bookings get written into Flightlogger as maintenance bookings, with our booking id in `externalReference`. The end goal is **one row per aircraft showing all bookings**, with no clash or discrepancy warnings (SEP found them chaotic).
+
+- **`api/flightlogger-bookings.ts`**: Edge proxy, same token-hiding pattern as the TTAF sync. `GET ?from=&to=` (ISO, window ≤ 45 days). The hardcoded query returns only tail, kind, start/end and status. **No names**: SEP's decision, "we just need to know if the plane is available". Cancelled bookings and unapproved rental requests are dropped. It's an open endpoint, like `flightlogger-sync`.
+- **`src/services/flightloggerBookings.ts`**: fetches the visible window and caches it in memory for 5 min. Nothing goes to Firestore. Only works on live Vercel.
+- **Display:** in the tail's own row, slimmer pale `fl-*` (steel teal) bars placed by the hour, with each day column covering 06–22. Our hangar bookings are drawn on top. Kind label shows in week view on wide bars only; past bars fade. Own fleet only. **Flightlogger's own maintenance blocks are hidden**, because our hangar booking is the record of the visit. Toolbar has a Flightlogger on/off switch, the fetch time and a refresh button.
+- **Still to do (decided):** our own bookings get "All day" by default plus optional hours. This touches the in-hangar countdown, closeout, card chips and presenter, which all assume whole days today.
+
 ## External (customer) aircraft (built 2026-11-30)
 
 Part-145 customer aircraft tracked alongside the own fleet. Same `aircraft` collection, flagged `external: true` (absent = own fleet, no migration) + `customer { name, phone, email }`. Lifecycle is **release, not delete**: `released: true` moves it to the folded Released list on the External tab with history intact; Reactivate brings it back. Helpers in `src/lib/fleet.ts` (`isExternal`, `isOwnFleet`, `isReleased`, `groupFleetForPicker`) — use them, don't re-derive.
