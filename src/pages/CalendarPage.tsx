@@ -251,8 +251,8 @@ export default function CalendarPage() {
             Maintenance Calendar
           </h1>
           <p className="text-xs text-muted-foreground">
-            Hangar bookings, one row per tail · Flightlogger (ops) bookings as
-            pale bars · click an empty cell to book.
+            One row per tail · green = hangar bookings, blue = Flightlogger
+            (ops) bookings, lighter once over · click an empty cell to book.
           </p>
         </div>
         {!isViewer && (
@@ -294,7 +294,7 @@ export default function CalendarPage() {
               className={cn(
                 "h-2.5 w-4 border",
                 showFlightlogger
-                  ? "border-fl-edge bg-fl-bg"
+                  ? "border-fl-fill bg-fl-fill"
                   : "border-foreground/25",
               )}
             />

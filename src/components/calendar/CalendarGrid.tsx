@@ -135,13 +135,6 @@ function formatFlightloggerTitle(tail: string, fb: FlightloggerBooking): string 
   return `${tail} · Flightlogger · ${FLIGHTLOGGER_KIND_LABEL[fb.kind]} · ${range}${done}`;
 }
 
-function isBookingActiveOnNow(b: Booking): boolean {
-  const now = startOfDay(new Date()).getTime();
-  const from = b.from.toMillis();
-  const to = b.to ? endOfDay(b.to.toDate()).getTime() : Number.POSITIVE_INFINITY;
-  return from <= now && now <= to;
-}
-
 function isBookingPast(b: Booking): boolean {
   if (!b.to) return false;
   return endOfDay(b.to.toDate()).getTime() < startOfDay(new Date()).getTime();
@@ -388,14 +381,18 @@ export default function CalendarGrid({
               );
             })}
 
-            {/* Flightlogger (ops) bookings: slimmer, pale bars placed by the
-                hour, drawn before our hangar bookings so ours sit on top. */}
+            {/* Flightlogger (ops) bookings: same block as ours, in blue,
+                placed by the hour. Drawn before our hangar bookings so ours
+                sit on top if the two ever overlap. */}
             {(flightloggerByTail.get(a.tailNumber) ?? []).map((fb) => {
               const startPos = windowPosition(fb.start, days);
               const endPos = windowPosition(fb.end, days);
               if (endPos <= startPos) return null;
               const span = endPos - startPos;
               const past = fb.end.getTime() < Date.now();
+              // Room for the label (and its padding) only on wider blocks;
+              // a padded 5px block would grow past its real time span.
+              const showLabel = viewMode === "week" ? span >= 0.25 : span >= 1;
               return (
                 <div
                   key={`fl-${fb.id}`}
@@ -404,17 +401,23 @@ export default function CalendarGrid({
                     if (!readOnly) onCreateForCell(a.tailNumber, fb.start);
                   }}
                   className={cn(
-                    "absolute top-[9px] bottom-[9px] min-w-[3px] border border-fl-edge bg-fl-bg overflow-hidden flex items-center",
-                    past && "opacity-50",
-                    !readOnly && "cursor-pointer",
+                    "absolute top-1 bottom-1 min-w-[3px] border overflow-hidden flex items-center text-[11px] font-medium transition-colors",
+                    showLabel && "px-1.5",
+                    past
+                      ? "border-fl-edge bg-fl-bg text-fl-fg"
+                      : "border-fl-fill bg-fl-fill text-fl-fill-foreground",
+                    !readOnly &&
+                      (past
+                        ? "cursor-pointer hover:bg-fl-bg/70"
+                        : "cursor-pointer hover:bg-fl-fill/90"),
                   )}
                   style={{
                     left: `calc(${TAIL_COL_PX}px + (100% - ${TAIL_COL_PX}px) * ${startPos} / ${dayCount})`,
                     width: `calc((100% - ${TAIL_COL_PX}px) * ${span} / ${dayCount})`,
                   }}
                 >
-                  {viewMode === "week" && span >= 0.45 && (
-                    <span className="truncate px-1 text-[10px] font-medium leading-none text-fl-fg">
+                  {showLabel && (
+                    <span className="truncate">
                       {FLIGHTLOGGER_KIND_LABEL[fb.kind]}
                     </span>
                   )}
@@ -430,7 +433,9 @@ export default function CalendarGrid({
               const endCol = cols.endCol;
               const span = endCol - startCol + 1;
 
-              const active = isBookingActiveOnNow(b);
+              // Two looks only: solid green until it's over, light green
+              // after. Whether the aircraft is in right now reads off the
+              // calendar itself (SEP, 2026-12-11).
               const past = isBookingPast(b);
 
               const left = `calc(${TAIL_COL_PX}px + (100% - ${TAIL_COL_PX}px) * ${startCol} / ${dayCount})`;
@@ -460,11 +465,9 @@ export default function CalendarGrid({
                 .filter(Boolean)
                 .join(" · ");
 
-              const woBadgeClass = active
-                ? "bg-background/20 text-background"
-                : past
-                  ? "bg-foreground/[0.08] text-muted-foreground"
-                  : "bg-foreground/10 text-foreground";
+              const chipClass = past
+                ? "bg-hangar-fg/10 text-hangar-fg"
+                : "bg-hangar-fill-foreground/20 text-hangar-fill-foreground";
 
               return (
                 <button
@@ -478,11 +481,9 @@ export default function CalendarGrid({
                   className={cn(
                     "absolute top-1 bottom-1 border text-left px-1.5 flex items-center gap-1 overflow-hidden text-[11px] font-medium transition-colors",
                     "focus:outline-none focus:ring-1 focus:ring-accent focus:ring-offset-0",
-                    active
-                      ? "border-foreground bg-foreground text-background hover:bg-foreground/85"
-                      : past
-                        ? "border-foreground/20 bg-foreground/[0.05] text-muted-foreground hover:bg-foreground/[0.08]"
-                        : "border-foreground/40 bg-card text-foreground hover:bg-foreground/[0.06]",
+                    past
+                      ? "border-hangar-edge bg-hangar-bg text-hangar-fg hover:bg-hangar-bg/70"
+                      : "border-hangar-fill bg-hangar-fill text-hangar-fill-foreground hover:bg-hangar-fill/90",
                     cols.clippedLeft && "border-l-0",
                   )}
                   style={{
@@ -502,11 +503,7 @@ export default function CalendarGrid({
                     <span
                       className={cn(
                         "shrink-0 inline-flex items-center gap-0.5 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-spec",
-                        active
-                          ? "bg-background/20 text-background"
-                          : past
-                            ? "bg-foreground/[0.08] text-muted-foreground"
-                            : "bg-foreground/10 text-foreground",
+                        chipClass,
                       )}
                       title={`Location: ${linkedLocation.name}`}
                     >
@@ -532,7 +529,7 @@ export default function CalendarGrid({
                           <span
                             className={cn(
                               "shrink-0 px-1 py-0.5 text-[10px] font-mono font-bold tracking-stamp",
-                              woBadgeClass,
+                              chipClass,
                             )}
                           >
                             WO {g.wo}
@@ -566,7 +563,7 @@ export default function CalendarGrid({
                     <StickyNote
                       className={cn(
                         "h-3 w-3 shrink-0 ml-auto",
-                        active ? "text-background/70" : "text-muted-foreground",
+                        past ? "text-hangar-fg/70" : "text-hangar-fill-foreground/75",
                       )}
                     />
                   )}

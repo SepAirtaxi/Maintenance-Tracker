@@ -74,7 +74,14 @@ Ops plans in Flightlogger's booking calendar; the Maintenance Calendar now shows
 
 - **`api/flightlogger-bookings.ts`**: Edge proxy, same token-hiding pattern as the TTAF sync. `GET ?from=&to=` (ISO, window ≤ 45 days). The hardcoded query returns only tail, kind, start/end and status. **No names**: SEP's decision, "we just need to know if the plane is available". Cancelled bookings and unapproved rental requests are dropped. It's an open endpoint, like `flightlogger-sync`.
 - **`src/services/flightloggerBookings.ts`**: fetches the visible window and caches it in memory for 5 min. Nothing goes to Firestore. Only works on live Vercel.
-- **Display:** in the tail's own row, slimmer pale `fl-*` (steel teal) bars placed by the hour, with each day column covering 06–22. Our hangar bookings are drawn on top. Kind label shows in week view on wide bars only; past bars fade. Own fleet only. **Flightlogger's own maintenance blocks are hidden**, because our hangar booking is the record of the visit. Toolbar has a Flightlogger on/off switch, the fetch time and a refresh button.
+- **Display: two colours only** (SEP, 2026-12-11).
+  - Our hangar bookings are **green** (`hangar-*`): solid before/during, light green once over.
+  - Flightlogger bookings are **blue** (`fl-*`): solid before/during, light blue once over.
+  - The FL block is the same full-height block as ours, in the tail's own row, placed by the hour. Each day column covers 06–22.
+  - No special "in hangar now" look; the old navy/white blocks are gone. The card's booking chips stay neutral.
+  - Ours are drawn on top. The kind label shows only where a block is wide enough.
+  - Own fleet only. **Flightlogger's own maintenance blocks are hidden**, because our hangar booking is the record of the visit.
+  - Toolbar has a Flightlogger on/off switch, the fetch time and a refresh button.
 - **Still to do (decided):** our own bookings get "All day" by default plus optional hours. This touches the in-hangar countdown, closeout, card chips and presenter, which all assume whole days today.
 
 ## External (customer) aircraft (built 2026-11-30)

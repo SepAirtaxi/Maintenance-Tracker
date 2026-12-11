@@ -83,16 +83,24 @@
     --ext-edge: 266 32% 64%;
     --ext-fg: 266 42% 30%;
 
-    /* Flightlogger (ops side) bookings on the Maintenance Calendar — a
-       source colour, not a severity. A quiet steel teal kept apart from the
-       navy hangar bookings, the amber accent, ext violet and every sev-
-       hue, so "ops has the aircraft" reads as context, not an alarm. Only
-       the calendar uses it (AD emerald / SB cobalt never share a screen).
-       `fill` solid marker, `bg` the block wash, `edge` hairlines, `fg` ink. */
-    --fl-fill: 190 52% 30%;
-    --fl-bg: 190 45% 92%;
-    --fl-edge: 190 38% 60%;
-    --fl-fg: 192 60% 22%;
+    /* Calendar booking sources — which SYSTEM a booking comes from, never
+       how it stands, so they're kept apart from the sev-* scale even where
+       the hue is near. Two colours only (SEP, 2026-12-11): green = our own
+       hangar bookings (Maintenance Tracker), blue = ops bookings from
+       Flightlogger. `fill` is the solid block before/during the booking
+       (with `fill-foreground` ink, ≥5:1), `bg` + `edge` + `fg` the light
+       block once it's over. Calendar only: the card's booking chips stay
+       neutral, and AD emerald / SB cobalt never share its screen. */
+    --hangar-fill: 145 50% 32%;
+    --hangar-fill-foreground: 0 0% 100%;
+    --hangar-bg: 140 45% 90%;
+    --hangar-edge: 145 35% 68%;
+    --hangar-fg: 145 55% 22%;
+    --fl-fill: 211 65% 42%;
+    --fl-fill-foreground: 0 0% 100%;
+    --fl-bg: 210 75% 93%;
+    --fl-edge: 211 50% 74%;
+    --fl-fg: 211 70% 28%;
 
     /* AD/SB identity (AD/SB Manager) — which KIND of document a number is,
        never how it stands, so the ID box reads apart from the answer chips:

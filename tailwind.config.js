@@ -82,8 +82,16 @@ export default {
           edge: "hsl(var(--ext-edge))",
           fg: "hsl(var(--ext-fg))",
         },
+        hangar: {
+          fill: "hsl(var(--hangar-fill))",
+          "fill-foreground": "hsl(var(--hangar-fill-foreground))",
+          bg: "hsl(var(--hangar-bg))",
+          edge: "hsl(var(--hangar-edge))",
+          fg: "hsl(var(--hangar-fg))",
+        },
         fl: {
           fill: "hsl(var(--fl-fill))",
+          "fill-foreground": "hsl(var(--fl-fill-foreground))",
           bg: "hsl(var(--fl-bg))",
           edge: "hsl(var(--fl-edge))",
           fg: "hsl(var(--fl-fg))",
