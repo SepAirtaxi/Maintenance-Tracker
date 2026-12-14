@@ -24,6 +24,7 @@ import {
   MoveRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { OPTION_EDGE } from "@/components/calendar/OptionTag";
 import { formatBookingRange, formatDate } from "@/lib/format";
 import { formatMinutesAsDuration } from "@/lib/time";
 import {
@@ -40,6 +41,7 @@ import {
 } from "@/lib/bookingDisplay";
 import EventRow, { EVENTS_GRID_COLS } from "@/components/overview/EventRow";
 import DefectsList from "@/components/overview/DefectsList";
+import type { CrewChip } from "@/components/overview/CrewMarks";
 import { NewTag } from "@/components/overview/NewTag";
 import {
   countNew,
@@ -64,6 +66,9 @@ export type BookingWithLinks = {
   booking: Booking;
   events: MaintenanceEvent[];
   defects: Defect[];
+  // People on the visit (empty when the people list isn't loaded).
+  // `partial` = only some days of it.
+  crew?: CrewChip[];
 };
 
 type Props = {
@@ -114,6 +119,9 @@ type Props = {
   onViewStatement: () => void;
   onOpenLinkedDefect?: (defect: Defect) => void;
   onOpenLinkedEvent?: (event: MaintenanceEvent) => void;
+  // Members with a people list: the crew button on event / defect rows.
+  onCrewEvent?: (event: MaintenanceEvent) => void;
+  onCrewDefect?: (defect: Defect) => void;
   // External (customer) aircraft only — aircraft-level edit and release,
   // shown on the tail stamp.
   onEditExternal?: () => void;
@@ -168,6 +176,8 @@ export default function AircraftCard({
   onViewStatement,
   onOpenLinkedDefect,
   onOpenLinkedEvent,
+  onCrewEvent,
+  onCrewDefect,
   onEditExternal,
   onRelease,
 }: Props) {
@@ -240,6 +250,24 @@ export default function AircraftCard({
     }
     return { aircraftNotes, notesByEvent, notesByDefect };
   }, [notes]);
+
+  // Crew per event / defect: everyone on the current or upcoming visits the
+  // item is booked into (ids are unique across events and defects).
+  const crewByItem = useMemo(() => {
+    const m = new Map<string, CrewChip[]>();
+    const add = (id: string, chips: CrewChip[]) => {
+      const cur = m.get(id) ?? [];
+      for (const c of chips) if (!cur.some((x) => x.initials === c.initials)) cur.push(c);
+      m.set(id, cur);
+    };
+    for (const bw of bookings) {
+      const chips = bw.crew ?? [];
+      if (chips.length === 0) continue;
+      bw.events.forEach((e) => add(e.id, chips));
+      bw.defects.forEach((d) => add(d.id, chips));
+    }
+    return m;
+  }, [bookings]);
 
   // What's been added since the last production meeting, for the NEW chip.
   const newCounts = useMemo(
@@ -564,7 +592,9 @@ export default function AircraftCard({
                 hangarEntryMs={bookingPhases.eventHangarEntry.get(event.id)}
                 notes={notesByEvent.get(event.id) ?? []}
                 newSinceMs={newSinceMs}
+                crew={crewByItem.get(event.id)}
                 readOnly={readOnly}
+                onCrew={onCrewEvent ? () => onCrewEvent(event) : undefined}
                 onOpenNotes={() => onOpenNotes({ type: "event", id: event.id })}
                 onEdit={() => onEditEvent(event)}
                 onDelete={() => onDeleteEvent(event)}
@@ -582,7 +612,9 @@ export default function AircraftCard({
           bookingPhases={bookingPhases.defects}
           notesByDefect={notesByDefect}
           newSinceMs={newSinceMs}
+          crewByDefect={crewByItem}
           readOnly={readOnly}
+          onCrew={onCrewDefect}
           onOpenNotes={(d) => onOpenNotes({ type: "defect", id: d.id })}
           onEdit={onEditDefect}
           onDelete={onDeleteDefect}
@@ -928,11 +960,16 @@ function BookingChip({
   const notes = b.notes?.trim() || null;
   const description = describeBookingGroups(groups);
   const location = b.locationId ? locationsById.get(b.locationId) ?? null : null;
+  const crew = entry.crew ?? [];
   const titleAttr = [
     active ? `In hangar ${range}` : `Booked ${range}`,
+    b.option ? "Option (may still change)" : null,
     location ? `at ${location.name}` : null,
     description,
     notes,
+    crew.length > 0
+      ? `Crew: ${crew.map((c) => `${c.name}${c.partial ? " (some days)" : ""}`).join(", ")}`
+      : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -949,6 +986,7 @@ function BookingChip({
         active
           ? "border-primary bg-primary text-primary-foreground hover:bg-primary/85"
           : "border-foreground/25 bg-foreground/[0.04] text-foreground/85 hover:bg-foreground/[0.09]",
+        b.option && OPTION_EDGE,
       )}
     >
       {/* Short "Sep 25 → Sep 29" like the statements; the year lives in the
@@ -962,6 +1000,16 @@ function BookingChip({
           <span className="italic opacity-70">open</span>
         )}
       </span>
+      {b.option && (
+        <span
+          className={cn(
+            "border-l border-dashed px-1 py-0.5 text-[9px] font-bold uppercase tracking-spec flex items-center",
+            active ? "border-card/30" : "border-foreground/25",
+          )}
+        >
+          Option
+        </span>
+      )}
       {typeLabel && (
         <span
           className={cn(
@@ -985,6 +1033,22 @@ function BookingChip({
         >
           WO {primaryWo}
           {extraWoCount > 0 ? ` +${extraWoCount}` : ""}
+        </span>
+      )}
+      {crew.length > 0 && (
+        <span
+          className={cn(
+            "border-l px-1 py-0.5 font-mono font-bold flex items-center gap-1",
+            active
+              ? "border-card/30 bg-card/15"
+              : "border-foreground/15 bg-foreground/[0.05]",
+          )}
+        >
+          {crew.map((c) => (
+            <span key={c.initials} className={cn(c.partial && "opacity-60")}>
+              {c.initials}
+            </span>
+          ))}
         </span>
       )}
     </button>

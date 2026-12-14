@@ -7,9 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import {
-  createUserWithEmailAndPassword,
   onAuthStateChanged,
-  signInAnonymously,
   signInWithEmailAndPassword,
   signOut,
   type User,
@@ -18,16 +16,21 @@ import { onSnapshot, doc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { ensureUserProfile } from "@/services/users";
 import { setCurrentUserCtx } from "@/lib/currentUser";
+import { isSharedViewEmail } from "@/lib/access";
 import type { UserProfile } from "@/types";
 
 type AuthContextValue = {
   user: User | null;
   profile: UserProfile | null;
   loading: boolean;
+  // Read-only: the shared view-only login (SEP, 2026-12-14). Every screen
+  // stays read-only for it. (The anonymous "View only" button it replaced is
+  // gone; there's no self sign-up either — SEP hands out logins.)
   isViewer: boolean;
+  // May see the people data (Week / People tabs, crew): every signed-in
+  // account — members and the shared view-only login.
+  seesPeople: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<void>;
-  signInAsViewer: () => Promise<void>;
   signOutUser: () => Promise<void>;
 };
 
@@ -40,8 +43,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (u) => {
+      // A browser still holding a session from the retired anonymous "View
+      // only" button: sign it out, so it lands on the login page.
+      if (u?.isAnonymous) {
+        await signOut(auth);
+        return;
+      }
       setUser(u);
-      if (u && !u.isAnonymous) {
+      // The shared view-only login has no profile of its own (it can't
+      // write one, and nothing it does needs a name).
+      if (u && !isSharedViewEmail(u.email)) {
         await ensureUserProfile(u);
       } else {
         setProfile(null);
@@ -52,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!user || user.isAnonymous) {
+    if (!user || isSharedViewEmail(user.email)) {
       setCurrentUserCtx(null);
       return;
     }
@@ -69,7 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [user]);
 
-  const isViewer = !!user?.isAnonymous;
+  const isViewer = !!user && isSharedViewEmail(user.email);
+  const seesPeople = !!user;
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -77,20 +89,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       loading,
       isViewer,
+      seesPeople,
       signIn: async (email, password) => {
         await signInWithEmailAndPassword(auth, email, password);
-      },
-      signUp: async (email, password) => {
-        await createUserWithEmailAndPassword(auth, email, password);
-      },
-      signInAsViewer: async () => {
-        await signInAnonymously(auth);
       },
       signOutUser: async () => {
         await signOut(auth);
       },
     }),
-    [user, profile, loading, isViewer],
+    [user, profile, loading, isViewer, seesPeople],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

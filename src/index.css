@@ -105,6 +105,25 @@
     --fl-past-edge: 211 45% 84%;
     --fl-past-fg: 212 30% 40%;
 
+    /* Manpower planning blocks (Calendar → Week / People), same light,
+       desaturated family as the booking colours above, on hues the
+       calendar doesn't otherwise use (amber is "today", green/blue are
+       bookings, violet marks external tails):
+         away   = heather — away the whole day (holiday, sick, course)
+         atwork = sand    — at work, worth knowing (home, late start,
+                            leaves early, birthday, notes)
+         dept   = slate   — department events (audits, meetings, visits)
+       Past entries are drawn fainter, like past bookings. */
+    --away-bg: 292 26% 88%;
+    --away-edge: 292 18% 64%;
+    --away-fg: 292 32% 27%;
+    --atwork-bg: 42 48% 86%;
+    --atwork-edge: 38 32% 60%;
+    --atwork-fg: 32 48% 24%;
+    --dept-bg: 224 30% 87%;
+    --dept-edge: 224 22% 62%;
+    --dept-fg: 222 40% 24%;
+
     /* AD/SB identity (AD/SB Manager) — which KIND of document a number is,
        never how it stands, so the ID box reads apart from the answer chips:
        AD = emerald (the authority's), SB = cobalt (the maker's). Both sit

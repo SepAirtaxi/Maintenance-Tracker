@@ -2,17 +2,35 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Signed in with a real account. The anonymous "View only" button was
+    // retired on 2026-12-14 in favour of the shared view-only login, so a
+    // leftover anonymous session reads nothing.
     function signedIn() {
-      return request.auth != null;
-    }
-
-    // Anonymous (viewer) accounts may read but never write.
-    function isMember() {
-      return signedIn()
+      return request.auth != null
         && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
-    // Any authenticated user (including viewers) may read.
+    // The company-wide shared view-only login (2026-12-14): a password
+    // account that reads what members read — people data included — but
+    // never writes. Must match SHARED_VIEW_EMAIL in src/lib/access.ts.
+    // A token check only (no document reads), so it costs nothing per write.
+    function isSharedViewer() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.auth.token.get('email', '').lower() == 'visning@aircat.dk';
+    }
+
+    // The shared view-only login may read but never write.
+    function isMember() {
+      return signedIn() && !isSharedViewer();
+    }
+
+    // People data (manpower planning): members and the shared login.
+    function seesPeople() {
+      return isMember() || isSharedViewer();
+    }
+
+    // Any signed-in user (the shared view-only login included) may read.
     // Only members may write. The transaction log (not role gates) provides
     // accountability for member writes.
     match /users/{uid} {
@@ -118,6 +136,23 @@ service cloud.firestore {
     }
     match /fleetComponents/{componentId} {
       allow read, write: if isMember();
+    }
+
+    // Manpower planning (02 Calendar → Week / People). The department's
+    // people, their away / note entries, and department events. Read by
+    // members and the shared view-only login (the mechanics and everyone
+    // else); members write.
+    match /staff/{staffId} {
+      allow read: if seesPeople();
+      allow write: if isMember();
+    }
+    match /staffEntries/{entryId} {
+      allow read: if seesPeople();
+      allow write: if isMember();
+    }
+    match /deptEvents/{eventId} {
+      allow read: if seesPeople();
+      allow write: if isMember();
     }
 
     // Singleton-style status docs (e.g. `flightloggerSync` — last-run summary

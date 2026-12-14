@@ -19,12 +19,13 @@ import { logAudit } from "@/services/audit";
 import { requireCurrentUserCtx } from "@/lib/currentUser";
 import { formatBookingRange } from "@/lib/format";
 import { bookingFirstDayMs, bookingSpanMs } from "@/lib/bookingTime";
-import type { Booking, BookingItemResolution } from "@/types";
+import type { Booking, BookingItemResolution, CrewAssignment } from "@/types";
 
 const bookingsCol = () => collection(db, "bookings");
 const bookingDoc = (id: string) => doc(db, "bookings", id);
 const eventDocRef = (id: string) => doc(db, "events", id);
 const defectDocRef = (id: string) => doc(db, "defects", id);
+const staffDocRef = (id: string) => doc(db, "staff", id);
 
 export type BookingInput = {
   tailNumber: string;
@@ -37,6 +38,10 @@ export type BookingInput = {
   defectIds: string[];
   locationId: string | null;
   notes: string | null;
+  // People on the visit. Omitted = leave the crew as it is (create: none).
+  crew?: CrewAssignment[];
+  // Option (may still change). Omitted = leave as it is (create: false).
+  option?: boolean;
 };
 
 export type BookingPatch = Partial<BookingInput>;
@@ -76,6 +81,27 @@ function validateTimes(allDay: boolean, from: Date, to: Date | null): void {
   }
 }
 
+// Absent / malformed → no crew. Duplicate people collapse to the first.
+export function normaliseCrew(raw: unknown): CrewAssignment[] {
+  if (!Array.isArray(raw)) return [];
+  const out: CrewAssignment[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const staffId = (item as { staffId?: unknown }).staffId;
+    if (typeof staffId !== "string" || !staffId || seen.has(staffId)) continue;
+    seen.add(staffId);
+    const rawDays = (item as { days?: unknown }).days;
+    const days = Array.isArray(rawDays)
+      ? Array.from(
+          new Set(rawDays.filter((d): d is string => typeof d === "string")),
+        ).sort()
+      : null;
+    out.push({ staffId, days });
+  }
+  return out;
+}
+
 function docToBooking(id: string, data: Record<string, unknown>): Booking {
   const rawDefectIds = data.defectIds;
   const defectIds = Array.isArray(rawDefectIds)
@@ -105,7 +131,9 @@ function docToBooking(id: string, data: Record<string, unknown>): Booking {
     defectIds,
     locationId: (data.locationId as string | null) ?? null,
     notes: (data.notes as string | null) ?? null,
+    option: data.option === true,
     itemResolutions: rawResolutions ?? undefined,
+    crew: normaliseCrew(data.crew),
     createdAt: data.createdAt as Timestamp,
     createdBy: (data.createdBy as string) ?? "",
     updatedAt: data.updatedAt as Timestamp,
@@ -162,6 +190,8 @@ async function describeForAudit(input: {
   defectIds: string[];
   locationId: string | null;
   notes: string | null;
+  crew: CrewAssignment[];
+  option?: boolean;
 }): Promise<string> {
   const range = formatBookingRange(
     Timestamp.fromDate(input.from),
@@ -213,7 +243,26 @@ async function describeForAudit(input: {
     }
   }
   if (input.notes) parts.push(`"${input.notes}"`);
+  if (input.crew.length > 0) parts.push(`crew: ${await describeCrew(input.crew)}`);
+  if (input.option) parts.push("option");
   return parts.join(" · ");
+}
+
+// "JPH, HUB (2 days)" — initials, with the day count for partial people.
+async function describeCrew(crew: CrewAssignment[]): Promise<string> {
+  const labels: string[] = [];
+  for (const c of crew) {
+    const snap = await getDoc(staffDocRef(c.staffId));
+    const initials = snap.exists()
+      ? ((snap.data().initials as string | undefined) ?? c.staffId)
+      : `${c.staffId} (missing)`;
+    labels.push(
+      c.days
+        ? `${initials} (${c.days.length} day${c.days.length === 1 ? "" : "s"})`
+        : initials,
+    );
+  }
+  return labels.join(", ");
 }
 
 async function validateEventsBelongToTail(
@@ -256,6 +305,8 @@ export async function createBooking(input: BookingInput): Promise<string> {
   const defectIds = Array.from(new Set(input.defectIds));
   const locationId = input.locationId || null;
   const notes = input.notes?.trim() || null;
+  const crew = normaliseCrew(input.crew ?? []);
+  const option = input.option === true;
 
   if (eventIds.length > 0) await validateEventsBelongToTail(eventIds, tail);
   if (defectIds.length > 0) await validateDefectsBelongToTail(defectIds, tail);
@@ -273,6 +324,8 @@ export async function createBooking(input: BookingInput): Promise<string> {
     defectIds,
     locationId,
     notes,
+    crew,
+    option,
     createdAt: serverTimestamp(),
     createdBy: user.uid,
     updatedAt: serverTimestamp(),
@@ -287,6 +340,8 @@ export async function createBooking(input: BookingInput): Promise<string> {
     defectIds,
     locationId,
     notes,
+    crew,
+    option,
   });
   logAudit(tail, {
     action: "create",
@@ -329,6 +384,9 @@ export async function updateBooking(
       : prev.locationId;
   const notes =
     patch.notes !== undefined ? patch.notes?.trim() || null : prev.notes;
+  const crew =
+    patch.crew !== undefined ? normaliseCrew(patch.crew) : prev.crew;
+  const option = patch.option !== undefined ? patch.option === true : prev.option;
 
   if (eventIds.length > 0) await validateEventsBelongToTail(eventIds, tail);
   if (defectIds.length > 0) await validateDefectsBelongToTail(defectIds, tail);
@@ -349,6 +407,8 @@ export async function updateBooking(
     defectIds,
     locationId,
     notes,
+    crew,
+    option,
   });
 
   const beforeStr = await describeForAudit({
@@ -360,6 +420,8 @@ export async function updateBooking(
     defectIds: prev.defectIds,
     locationId: prev.locationId,
     notes: prev.notes,
+    crew: prev.crew,
+    option: prev.option,
   });
   const afterStr = await describeForAudit({
     tailNumber: tail,
@@ -370,6 +432,8 @@ export async function updateBooking(
     defectIds,
     locationId,
     notes,
+    crew,
+    option,
   });
   if (beforeStr !== afterStr) {
     logAudit(tail, {
@@ -403,12 +467,37 @@ export async function deleteBooking(id: string): Promise<void> {
       defectIds: prev.defectIds,
       locationId: prev.locationId,
       notes: prev.notes,
+      crew: prev.crew,
+      option: prev.option,
     });
     logAudit(prev.tailNumber, {
       action: "delete",
       entity: "booking",
       entityId: id,
       summary: `Booking deleted: ${summary}`,
+    });
+  }
+}
+
+// Changes only who is on a visit — used by the People view's quick "put on
+// aircraft". Skips the date/link validation a full edit does.
+export async function setBookingCrew(
+  id: string,
+  crew: CrewAssignment[],
+): Promise<void> {
+  const snap = await getDoc(bookingDoc(id));
+  if (!snap.exists()) throw new Error("Booking not found.");
+  const prev = docToBooking(id, snap.data());
+  const next = normaliseCrew(crew);
+  await updateDoc(bookingDoc(id), { crew: next, updatedAt: serverTimestamp() });
+  const before = prev.crew.length > 0 ? await describeCrew(prev.crew) : "none";
+  const after = next.length > 0 ? await describeCrew(next) : "none";
+  if (before !== after) {
+    logAudit(prev.tailNumber, {
+      action: "update",
+      entity: "booking",
+      entityId: id,
+      summary: `Booking crew (${formatBookingRange(prev.from, prev.to, prev.allDay)}): ${before} → ${after}`,
     });
   }
 }

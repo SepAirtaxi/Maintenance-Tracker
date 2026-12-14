@@ -14,6 +14,7 @@ type Props = {
   disabled?: boolean;
   placeholder?: string;
   className?: string;
+  autoFocus?: boolean;
 };
 
 // Drop-in replacement for <input type="date">. The browser's own date field
@@ -29,6 +30,7 @@ export function DateInput({
   disabled,
   placeholder = "DD-MM-YYYY",
   className,
+  autoFocus,
 }: Props) {
   const [text, setText] = useState(() => isoToDmy(value));
   const textRef = useRef<HTMLInputElement>(null);
@@ -78,6 +80,7 @@ export function DateInput({
         onChange={(e) => update(maskDmy(e.target.value))}
         placeholder={placeholder}
         inputMode="numeric"
+        autoFocus={autoFocus}
         spellCheck={false}
         autoComplete="off"
         required={required}

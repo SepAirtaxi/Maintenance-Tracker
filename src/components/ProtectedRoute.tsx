@@ -4,7 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 
 type Props = {
   children: ReactNode;
-  // If true, viewer (anonymous) accounts are bounced back to the overview.
+  // If true, the shared view-only login is bounced back to the overview.
   membersOnly?: boolean;
 };
 

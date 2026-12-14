@@ -9,8 +9,9 @@ import {
   isToday,
   startOfDay,
 } from "date-fns";
-import { Building2, Check, MapPin, StickyNote } from "lucide-react";
+import { Building2, Check, MapPin, StickyNote, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { OPTION_EDGE, OptionTag } from "@/components/calendar/OptionTag";
 import { getAircraftStatus } from "@/lib/aircraftStatus";
 import { isExternal, isOwnFleet, isReleased } from "@/lib/fleet";
 import {
@@ -23,6 +24,14 @@ import {
   isBookingOver,
 } from "@/lib/bookingTime";
 import {
+  compareStaff,
+  deptEventClock,
+  deptEventSpanMs,
+  describeDayKeys,
+  packLanes,
+} from "@/lib/manpower";
+import { DEPT_BLOCK_CLASS } from "@/components/calendar/manpowerUi";
+import {
   FLIGHTLOGGER_KIND_LABEL,
   type FlightloggerBooking,
 } from "@/services/flightloggerBookings";
@@ -30,8 +39,10 @@ import type {
   Aircraft,
   Booking,
   Defect,
+  DeptEvent,
   Location,
   MaintenanceEvent,
+  Staff,
 } from "@/types";
 
 export type CalendarViewMode = "day" | "week" | "month";
@@ -56,6 +67,12 @@ type Props = {
   onCreateForCell: (tail: string, at: Date) => void;
   // Clicking a date in the week/month header opens that day.
   onOpenDay: (day: Date) => void;
+  // Manpower planning (members only): crew initials on the blocks, and the
+  // department row along the top when `deptEvents` is given.
+  staffById?: ReadonlyMap<string, Staff>;
+  deptEvents?: DeptEvent[];
+  onSelectDeptEvent?: (e: DeptEvent) => void;
+  onCreateDept?: (at: Date) => void;
 };
 
 const TAIL_COL_PX = 84;
@@ -202,6 +219,10 @@ export default function CalendarGrid({
   onSelectFlightlogger,
   onCreateForCell,
   onOpenDay,
+  staffById,
+  deptEvents,
+  onSelectDeptEvent,
+  onCreateDept,
 }: Props) {
   // Ticks once a minute so the "now" line and lighter-once-over colours
   // keep up while the page stays open.
@@ -284,6 +305,31 @@ export default function CalendarGrid({
     return ext.length > 0 ? [...own, EXTERNAL_HEADER, ...ext] : own;
   }, [fleet, bookingsByTail, axis]);
   const externalRowCount = rows.length - 1 - rows.indexOf(EXTERNAL_HEADER);
+
+  // Department events, packed into as few lanes as fit.
+  const deptLane = useMemo(() => {
+    if (!deptEvents) return null;
+    // Whole-day blocks in the week/month views (a 1-hour meeting would be a
+    // sliver there; the time is in the text). Exact hours in the day view.
+    const items = deptEvents
+      .map((e) => ({
+        e,
+        ...(viewMode === "day"
+          ? deptEventSpanMs(e)
+          : {
+              startMs: startOfDay(e.from.toDate()).getTime(),
+              endMs: addDays(startOfDay(e.to.toDate()), 1).getTime(),
+            }),
+      }))
+      .filter((it) => inWindow(axis, it.startMs, it.endMs))
+      .map((it) => ({
+        ...it,
+        start: axis.position(it.startMs),
+        end: Math.max(axis.position(it.endMs), axis.position(it.startMs) + 0.02),
+      }));
+    const { lanes, laneOf } = packLanes(items);
+    return { items, lanes: Math.max(1, lanes), laneOf };
+  }, [deptEvents, axis, viewMode]);
 
   if (fleet.length === 0) {
     return (
@@ -368,6 +414,60 @@ export default function CalendarGrid({
               );
             })}
       </div>
+
+      {/* Department row */}
+      {deptLane && (
+        <div
+          className="relative grid border-b border-foreground/15"
+          style={{ gridTemplateColumns: gridTemplate, height: deptLane.lanes * 20 + 8 }}
+        >
+          <div className="flex items-center border-r border-foreground/15 px-2 text-[9px] font-bold uppercase tracking-spec text-muted-foreground">
+            Dept.
+          </div>
+          {axis.columns.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              disabled={readOnly || !onCreateDept}
+              onClick={() => onCreateDept?.(c.at)}
+              aria-label={`Add department event ${format(c.at, "PP")}`}
+              className={cn(
+                "border-r last:border-r-0 border-foreground/[0.07] transition-colors",
+                c.weekend && "bg-foreground/[0.03]",
+                c.today && "bg-accent/10",
+                !readOnly && onCreateDept ? "hover:bg-accent/15" : "cursor-default",
+              )}
+            />
+          ))}
+          {deptLane.items.map((it) => {
+            const lane = deptLane.laneOf.get(it) ?? 0;
+            const clock = deptEventClock(it.e);
+            const n = axis.columns.length;
+            return (
+              <button
+                key={it.e.id}
+                type="button"
+                onClick={() => onSelectDeptEvent?.(it.e)}
+                title={[it.e.title, clock].filter(Boolean).join(" · ")}
+                className={cn(
+                  "absolute flex items-center gap-1 overflow-hidden whitespace-nowrap border px-1 text-left text-[11px] transition-colors",
+                  DEPT_BLOCK_CLASS,
+                )}
+                style={{
+                  left: `calc(${TAIL_COL_PX}px + (100% - ${TAIL_COL_PX}px) * ${it.start} / ${n})`,
+                  width: `calc((100% - ${TAIL_COL_PX}px) * ${it.end - it.start} / ${n})`,
+                  minWidth: 4,
+                  top: 4 + lane * 20,
+                  height: 18,
+                }}
+              >
+                {clock && <span className="font-mono text-[10px] font-semibold">{clock}</span>}
+                <span className="font-medium">{it.e.title}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Tail rows */}
       {rows.map((a, rowIdx) => {
@@ -528,15 +628,29 @@ export default function CalendarGrid({
               const groups = buildBookingGroups(linkedEvents, linkedDefects, b);
               const notes = b.notes?.trim() || null;
               const description = describeBookingGroups(groups);
+              const crew = staffById
+                ? b.crew
+                    .map((c) => ({ c, s: staffById.get(c.staffId) }))
+                    .filter((x): x is { c: (typeof b.crew)[number]; s: Staff } => !!x.s)
+                    .sort((x, y) => compareStaff(x.s, y.s))
+                : [];
+              const crewTitle =
+                crew.length > 0
+                  ? `Crew: ${crew
+                      .map(({ c, s }) => (c.days ? `${s.initials} (${describeDayKeys(c.days)})` : s.initials))
+                      .join(", ")}`
+                  : null;
 
               const titleAttr = [
                 a.tailNumber,
+                b.option ? "Option (may still change)" : null,
                 clock,
                 linkedLocation
                   ? `at ${linkedLocation.name}${linkedLocation.kind === "external" ? " (external)" : ""}`
                   : null,
                 description,
                 notes,
+                crewTitle,
               ]
                 .filter(Boolean)
                 .join(" · ");
@@ -560,6 +674,7 @@ export default function CalendarGrid({
                     over
                       ? "border-hangar-past-edge bg-hangar-past-bg text-hangar-past-fg hover:bg-hangar-past-bg/70"
                       : "border-hangar-edge bg-hangar-bg text-hangar-fg hover:bg-hangar-bg/75",
+                    b.option && OPTION_EDGE,
                     clippedLeft && "border-l-0",
                   )}
                   style={{
@@ -575,9 +690,25 @@ export default function CalendarGrid({
                   }}
                 >
                   <span className="flex h-full w-full min-w-0 items-center gap-1 px-1.5">
+                    {b.option && <OptionTag />}
                     {clock && (
                       <span className="shrink-0 font-mono text-[10px] font-semibold tabular-nums">
                         {clock}
+                      </span>
+                    )}
+                    {crew.length > 0 && (
+                      <span
+                        className={cn(
+                          "shrink-0 inline-flex items-center gap-1 px-1 py-0.5 font-mono text-[10px] font-bold",
+                          chipClass,
+                        )}
+                      >
+                        <Users className="h-2.5 w-2.5" />
+                        {crew.map(({ c, s }) => (
+                          <span key={s.id} className={cn(c.days && "opacity-60")}>
+                            {s.initials}
+                          </span>
+                        ))}
                       </span>
                     )}
                     {linkedLocation && (

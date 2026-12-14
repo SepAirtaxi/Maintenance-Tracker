@@ -29,7 +29,11 @@ import EventFormDialog from "@/components/overview/EventFormDialog";
 import DeleteEventDialog from "@/components/overview/DeleteEventDialog";
 import TtafDialog from "@/components/overview/TtafDialog";
 import BookingDialog from "@/components/calendar/BookingDialog";
+import CrewDialog, { type CrewTarget } from "@/components/overview/CrewDialog";
+import { expandSeries, planningWindow } from "@/lib/repeat";
 import BookingViewDialog from "@/components/calendar/BookingViewDialog";
+import { useManpower } from "@/components/calendar/useManpower";
+import { compareStaff } from "@/lib/manpower";
 import NotesDialog, {
   type NotesTarget,
 } from "@/components/overview/NotesDialog";
@@ -359,7 +363,19 @@ const byTail = (a: AircraftSummary, b: AircraftSummary) =>
   a.aircraft.tailNumber.localeCompare(b.aircraft.tailNumber);
 
 export default function OverviewPage() {
-  const { isViewer, user } = useAuth();
+  const { isViewer, seesPeople, user } = useAuth();
+  // Manpower planning: the people list, for crew initials on the booking
+  // chips and the crew picker. Members and the shared view-only login.
+  const manpower = useManpower(seesPeople);
+  // Repeating absences spelled out, for the crew pickers' "who's away".
+  const planEntries = useMemo(() => {
+    const [a, b] = planningWindow();
+    return expandSeries(manpower.entries, a, b);
+  }, [manpower.entries]);
+  const staffById = useMemo(
+    () => new Map(manpower.staff.map((s) => [s.id, s])),
+    [manpower.staff],
+  );
   // Production-meeting presenter window (on the TV), if one is open.
   const presenter = usePresenterLink();
   // Last production meeting — everything created since is marked NEW.
@@ -423,12 +439,20 @@ export default function OverviewPage() {
   const [ttafTarget, setTtafTarget] = useState<Aircraft | null>(null);
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
   const [bookingPrefillTail, setBookingPrefillTail] = useState<string>("");
+  // An event / defect to tick in a new booking (from the crew dialog).
+  const [bookingPrefillItem, setBookingPrefillItem] = useState<CrewTarget | null>(null);
   // Stable object, so the booking dialog doesn't reset its form whenever this
   // page re-renders while it's open.
   const bookingPrefill = useMemo(
-    () => ({ tailNumber: bookingPrefillTail }),
-    [bookingPrefillTail],
+    () => ({
+      tailNumber: bookingPrefillTail,
+      eventIds: bookingPrefillItem?.kind === "event" ? [bookingPrefillItem.id] : [],
+      defectIds: bookingPrefillItem?.kind === "defect" ? [bookingPrefillItem.id] : [],
+    }),
+    [bookingPrefillTail, bookingPrefillItem],
   );
+  // Crew for one event / defect, straight from its ledger row.
+  const [crewTarget, setCrewTarget] = useState<CrewTarget | null>(null);
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
   const [viewingBooking, setViewingBooking] = useState<Booking | null>(null);
   const [notesTarget, setNotesTarget] = useState<NotesTarget | null>(null);
@@ -1008,6 +1032,18 @@ export default function OverviewPage() {
         defects: b.defectIds
           .map((id) => defectsById.get(id))
           .filter((d): d is Defect => !!d),
+        crew: b.crew
+          .map((c) => {
+            const s = staffById.get(c.staffId);
+            return s ? { staff: s, partial: c.days !== null } : null;
+          })
+          .filter((x): x is NonNullable<typeof x> => !!x)
+          .sort((x, y) => compareStaff(x.staff, y.staff))
+          .map(({ staff, partial }) => ({
+            initials: staff.initials,
+            name: staff.name,
+            partial,
+          })),
       }));
       return {
         aircraft: a,
@@ -1027,6 +1063,7 @@ export default function OverviewPage() {
     eventsById,
     defectsById,
     bookingPhases,
+    staffById,
   ]);
 
   // Own fleet: the three status groups, alphabetical within each.
@@ -1218,11 +1255,14 @@ export default function OverviewPage() {
     setEventFormOpen(true);
   };
 
-  const openAddBooking = (tailNumber: string) => {
+  const openAddBooking = (tailNumber: string, item: CrewTarget | null = null) => {
     setEditingBooking(null);
     setBookingPrefillTail(tailNumber);
+    setBookingPrefillItem(item);
     setBookingDialogOpen(true);
   };
+  // The crew button sits on rows for members once there's a people list.
+  const crewEnabled = !isViewer && manpower.staff.length > 0;
 
   // Keep the view dialog showing live data if the booking is updated upstream.
   const liveViewingBooking = useMemo(() => {
@@ -1246,6 +1286,7 @@ export default function OverviewPage() {
     setViewingBooking(null);
     setEditingBooking(target);
     setBookingPrefillTail("");
+    setBookingPrefillItem(null);
     setBookingDialogOpen(true);
   };
 
@@ -1297,6 +1338,18 @@ export default function OverviewPage() {
       onResolveDefect={setDefectResolveTarget}
       onDeferDefect={setDefectDeferTarget}
       onViewDeferralHistory={setDeferralHistoryTarget}
+      onCrewEvent={
+        crewEnabled
+          ? (e) =>
+              setCrewTarget({ kind: "event", id: e.id, tailNumber: e.tailNumber, label: e.warning })
+          : undefined
+      }
+      onCrewDefect={
+        crewEnabled
+          ? (d) =>
+              setCrewTarget({ kind: "defect", id: d.id, tailNumber: d.tailNumber, label: d.title })
+          : undefined
+      }
       onOpenNotes={(focus) =>
         setNotesTarget({ tailNumber: s.aircraft.tailNumber, focus })
       }
@@ -1700,12 +1753,29 @@ export default function OverviewPage() {
         defects={allDefects}
         booking={editingBooking}
         prefill={bookingPrefill}
+        staff={manpower.staff}
+        staffEntries={planEntries}
+        bookings={allBookings}
       />
+      {crewEnabled && (
+        <CrewDialog
+          target={crewTarget}
+          bookings={allBookings}
+          staff={manpower.staff}
+          entries={planEntries}
+          onClose={() => setCrewTarget(null)}
+          onBook={(t) => {
+            setCrewTarget(null);
+            openAddBooking(t.tailNumber, t);
+          }}
+        />
+      )}
       <BookingViewDialog
         booking={liveViewingBooking}
         events={allEvents}
         defects={allDefects}
         locations={allLocations}
+        staff={manpower.staff}
         onClose={() => setViewingBooking(null)}
         onEdit={promoteViewToEdit}
         readOnly={isViewer}

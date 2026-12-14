@@ -18,3 +18,12 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea
+
+# Staff list (names) — loaded into the app via Calendar → People → Manage
+# people → Import from Excel; personal data, never committed
+temp/staff*.xlsx
+temp/outlook*
+temp/*.ics
+# Outlook calendar exports: names, sick days, meeting links; never committed
+sample/*.csv
+sample/*.CSV

@@ -287,7 +287,7 @@ export default function Layout() {
                 <button
                   type="button"
                   onClick={onSignOut}
-                  title={isViewer ? "Exit viewer" : "Sign out"}
+                  title="Sign out"
                   className="inline-flex h-7 w-7 items-center justify-center border border-primary-foreground/30 text-primary-foreground/75 transition-colors hover:border-primary-foreground/70 hover:text-primary-foreground"
                 >
                   <LogOut className="h-3.5 w-3.5" />

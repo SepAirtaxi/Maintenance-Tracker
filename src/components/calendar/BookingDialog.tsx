@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Timestamp } from "firebase/firestore";
 import {
   Dialog,
@@ -17,7 +17,19 @@ import { createBooking, deleteBooking, updateBooking } from "@/services/bookings
 import { subscribeLocations } from "@/services/locations";
 import { normaliseTailNumber } from "@/lib/tails";
 import { cn } from "@/lib/utils";
-import type { Aircraft, Booking, Defect, Location, MaintenanceEvent } from "@/types";
+import type {
+  Aircraft,
+  Booking,
+  CrewAssignment,
+  Defect,
+  Location,
+  MaintenanceEvent,
+  Staff,
+  StaffEntry,
+} from "@/types";
+import CrewPicker, { finaliseCrew } from "@/components/calendar/CrewPicker";
+import { bookingWorkdayKeys } from "@/lib/manpower";
+import { followFirstDay } from "@/lib/workdays";
 import { groupFleetForPicker, isExternal, isReleased } from "@/lib/fleet";
 import ExtMark from "@/components/aircraft/ExtMark";
 
@@ -35,8 +47,19 @@ type Props = {
   booking: Booking | null;
   // Create-mode prefill (tail & from date). A `from` with a clock time (a
   // click on an hour in the day view) also pre-fills the time fields, but the
-  // booking still starts as All day — untick it to use them.
-  prefill?: { tailNumber?: string; from?: Date | null };
+  // booking still starts as All day — untick it to use them. Events/defects
+  // to start ticked (booking straight from an item's crew button).
+  prefill?: {
+    tailNumber?: string;
+    from?: Date | null;
+    eventIds?: string[];
+    defectIds?: string[];
+  };
+  // Manpower planning (members only). With a people list the dialog shows
+  // the crew picker; `bookings` feeds its "on other aircraft" information.
+  staff?: Staff[];
+  staffEntries?: StaffEntry[];
+  bookings?: Booking[];
 };
 
 function dateToInputTime(d: Date): string {
@@ -76,6 +99,9 @@ export default function BookingDialog({
   defects,
   booking,
   prefill,
+  staff,
+  staffEntries,
+  bookings,
 }: Props) {
   const isEdit = booking !== null;
   const [tail, setTail] = useState("");
@@ -90,10 +116,22 @@ export default function BookingDialog({
   const [locationId, setLocationId] = useState<string>("");
   const [locations, setLocations] = useState<Location[]>([]);
   const [notes, setNotes] = useState("");
+  const [option, setOption] = useState(false);
+  const [crew, setCrew] = useState<CrewAssignment[]>([]);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Last complete From date, so To can follow it (a single-day booking
+  // moves along; To is never left before From).
+  const lastFrom = useRef("");
+  const changeFrom = (next: string) => {
+    setFrom(next);
+    if (!next) return;
+    const prev = lastFrom.current;
+    lastFrom.current = next;
+    setTo((t) => (t ? followFirstDay(prev, next, t) : t));
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -106,6 +144,7 @@ export default function BookingDialog({
       setTail(booking.tailNumber);
       setFrom(tsToInputDate(booking.from));
       setTo(tsToInputDate(booking.to));
+      lastFrom.current = tsToInputDate(booking.from);
       setAllDay(booking.allDay);
       setFromTime(booking.allDay ? "" : dateToInputTime(booking.from.toDate()));
       setToTime(
@@ -116,10 +155,13 @@ export default function BookingDialog({
       setDefectIds(booking.defectIds ?? []);
       setLocationId(booking.locationId ?? "");
       setNotes(booking.notes ?? "");
+      setOption(booking.option);
+      setCrew(booking.crew ?? []);
     } else {
       setTail(prefill?.tailNumber ?? "");
       setFrom(prefill?.from ? dateToInputDate(prefill.from) : "");
       setTo("");
+      lastFrom.current = prefill?.from ? dateToInputDate(prefill.from) : "";
       setAllDay(true);
       const pf = prefill?.from ?? null;
       if (pf && (pf.getHours() !== 0 || pf.getMinutes() !== 0)) {
@@ -130,10 +172,12 @@ export default function BookingDialog({
         setToTime("");
       }
       setOpenEnded(false);
-      setEventIds([]);
-      setDefectIds([]);
+      setEventIds(prefill?.eventIds ?? []);
+      setDefectIds(prefill?.defectIds ?? []);
       setLocationId("");
       setNotes("");
+      setOption(false);
+      setCrew([]);
     }
     setError(null);
     setSaving(false);
@@ -228,6 +272,28 @@ export default function BookingDialog({
     );
   };
 
+  // The visit as currently entered, for the crew picker's day buttons. Null
+  // while the dates are incomplete.
+  const visitSpan = useMemo((): Pick<Booking, "from" | "to" | "allDay"> | null => {
+    const fromDay = inputDateToDate(from);
+    if (!fromDay) return null;
+    if (allDay) {
+      if (openEnded) return { allDay: true, from: Timestamp.fromDate(fromDay), to: null };
+      const toDay = inputDateToDate(to);
+      if (!toDay || toDay < fromDay) return null;
+      return { allDay: true, from: Timestamp.fromDate(fromDay), to: Timestamp.fromDate(toDay) };
+    }
+    const start = withTime(fromDay, fromTime);
+    const end = withTime(inputDateToDate(to) ?? fromDay, toTime);
+    if (!start || !end || end <= start) return null;
+    return { allDay: false, from: Timestamp.fromDate(start), to: Timestamp.fromDate(end) };
+  }, [from, to, allDay, openEnded, fromTime, toTime]);
+  const visitDays = useMemo(
+    () => (visitSpan ? bookingWorkdayKeys(visitSpan) : null),
+    [visitSpan],
+  );
+  const showCrew = !!staff && staff.length > 0;
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -279,6 +345,13 @@ export default function BookingDialog({
       fromDate = start;
       toDate = end;
     }
+    const finalCrew = showCrew
+      ? finaliseCrew(crew, {
+          allDay,
+          from: Timestamp.fromDate(fromDate),
+          to: toDate ? Timestamp.fromDate(toDate) : null,
+        })
+      : undefined;
     setSaving(true);
     try {
       if (isEdit && booking) {
@@ -291,6 +364,8 @@ export default function BookingDialog({
           defectIds,
           locationId: locationId || null,
           notes,
+          crew: finalCrew,
+          option,
         });
       } else {
         await createBooking({
@@ -302,6 +377,8 @@ export default function BookingDialog({
           defectIds,
           locationId: locationId || null,
           notes: notes || null,
+          crew: finalCrew,
+          option,
         });
       }
       onOpenChange(false);
@@ -400,7 +477,7 @@ export default function BookingDialog({
                   <DateInput
                     id="bookingFrom"
                     value={from}
-                    onChange={setFrom}
+                    onChange={changeFrom}
                     required
                   />
                   {!allDay && (
@@ -490,7 +567,36 @@ export default function BookingDialog({
                   </span>
                 </span>
               </label>
+              <label className="flex cursor-pointer items-center gap-2 text-sm select-none">
+                <input
+                  type="checkbox"
+                  checked={option}
+                  onChange={(e) => setOption(e.target.checked)}
+                  className="h-4 w-4 rounded border-input"
+                />
+                <span>
+                  Option{" "}
+                  <span className="text-muted-foreground">
+                    (agreed with OPS, may still change)
+                  </span>
+                </span>
+              </label>
             </div>
+
+            {showCrew && (
+              <div className="space-y-2">
+                <Label>Crew (optional)</Label>
+                <CrewPicker
+                  staff={staff ?? []}
+                  entries={staffEntries ?? []}
+                  bookings={bookings ?? []}
+                  bookingId={booking?.id ?? null}
+                  visitDays={visitDays}
+                  value={crew}
+                  onChange={setCrew}
+                />
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label>Linked events (optional)</Label>

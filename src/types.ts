@@ -194,12 +194,130 @@ export type Booking = {
   // Free-text notes for the booking — shown after the event name on the
   // calendar block, or on hover when space is tight.
   notes: string | null;
+  // An "option": a visit agreed with OPS at the production meeting that may
+  // still move (SEP, 2026-12-14). It counts as booked like any other — the
+  // flag only says it can change, and shows as a tag. Absent reads as false.
+  option: boolean;
   // Per-linked-item resolution snapshot, keyed by eventId or defectId. Future
   // bookings stay live-linked (no snapshot). Bookings that pre-date the
   // feature have this field absent and fall back to live entity state.
   itemResolutions?: Record<string, BookingItemResolution>;
+  // The people put on this visit (Calendar → manpower planning). Absent in
+  // Firestore reads as an empty list, so no migration. See `CrewAssignment`.
+  crew: CrewAssignment[];
   createdAt: Timestamp;
   createdBy: string;
+  updatedAt: Timestamp;
+};
+
+// One person on a hangar visit. `days: null` = the whole visit (every
+// working day it touches, following the booking if its dates move). A list
+// of "YYYY-MM-DD" keys = only those days — a partial allocation, e.g. moved
+// to another aircraft halfway through a long check. Days outside the
+// booking's span are ignored.
+export type CrewAssignment = {
+  staffId: string;
+  days: string[] | null;
+};
+
+// ─── Manpower planning (02 Calendar → Week / People) ─────────────────────
+// The maintenance department's people. Separate from app logins: most of
+// them (mechanics, logistics) never sign in. Members only, read included.
+export type Staff = {
+  id: string;
+  name: string;
+  // House initials (e.g. "SEP"). Shown on calendar blocks, so unique among
+  // the people on the list.
+  initials: string;
+  // Free text: "Part-145", "CAMO", "Logistics"… Rows are grouped by it.
+  team: string;
+  // May be put on an aircraft crew. Only these are offered in the crew
+  // picker and counted as "free".
+  aircraftTech: boolean;
+  // Optional small tag: "Apprentice", "Contractor", "Erhvervspraktik"…
+  label: string | null;
+  // Only with us for a period (temps, contractors, students — or someone
+  // leaving). Outside it the person drops off rows and pickers by itself;
+  // their history stays. Both null = permanent. Local midnights.
+  firstDay: Timestamp | null;
+  lastDay: Timestamp | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+};
+
+// The shortcuts in the "what's happening" dialog. `late` / `early` carry one
+// clock time; `other` is free text with its own away / at-work choice.
+export type StaffEntryType =
+  | "holiday"
+  | "sick"
+  | "course"
+  | "wfh" // working from home: at work, not in the building (office staff)
+  | "birthday" // a note with a little Danish flag; shows every year
+  | "aog" // AOG duty: Logistics' weekend phone duty, at work, usually repeating
+  | "late"
+  | "early"
+  | "other";
+
+// A repeating person entry or department event (2026-12-14). The stored doc
+// is the series, and its from/to are the FIRST occurrence. Occurrences start
+// every `everyWeeks` weeks on `weekdays` (JS getDay; a multi-day item only
+// repeats on its first day's weekday), up to and including `until` (null =
+// keeps going). `skip` lists the start days ("YYYY-MM-DD") of occurrences
+// removed, or changed on their own (the changed one is then a separate
+// one-off doc). Expanded for display by `expandSeries` in lib/repeat.ts.
+export type Repeat = {
+  everyWeeks: number;
+  weekdays: number[];
+  until: Timestamp | null;
+  skip: string[];
+};
+
+// Something about one person on one or more days: away (holiday, sick…) or
+// at work with a note. Always whole days (`from`/`to` = local midnights of
+// the first/last day, inclusive), with optional clock times on a single day.
+export type StaffEntry = {
+  id: string;
+  staffId: string;
+  type: StaffEntryType;
+  // Extra words typed by the user ("G1000 course"). Always null for sick:
+  // a sick day never carries a reason (health data).
+  text: string | null;
+  // Away = not available. Fixed by the type, except for `other`.
+  away: boolean;
+  from: Timestamp;
+  to: Timestamp;
+  // "HH:MM", single-day entries only. Late start uses `endTime` (arrives),
+  // leaves early uses `startTime` (leaves); others may use both.
+  startTime: string | null;
+  endTime: string | null;
+  // Absent/null = a one-off.
+  repeat: Repeat | null;
+  // Display only, set on the occurrences built from a series (id is then
+  // "<seriesId>@<YYYY-MM-DD>"). Never stored.
+  seriesId?: string;
+  occurrenceKey?: string;
+  createdAt: Timestamp;
+  createdBy: string; // initials
+  updatedAt: Timestamp;
+};
+
+// Department events: audits, meetings, visits. Same day-based shape as
+// person entries, plus optional people involved.
+export type DeptEvent = {
+  id: string;
+  title: string;
+  from: Timestamp;
+  to: Timestamp;
+  startTime: string | null;
+  endTime: string | null;
+  attendeeIds: string[];
+  // Absent/null = a one-off. See `Repeat`.
+  repeat: Repeat | null;
+  // Display only — see StaffEntry.
+  seriesId?: string;
+  occurrenceKey?: string;
+  createdAt: Timestamp;
+  createdBy: string; // initials
   updatedAt: Timestamp;
 };
 

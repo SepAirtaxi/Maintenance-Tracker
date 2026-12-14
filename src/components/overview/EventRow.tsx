@@ -18,6 +18,7 @@ import type { MaintenanceEvent, Note } from "@/types";
 import FullTextTitle from "./FullTextTitle";
 import { LineNoteButton } from "./NoteMarkers";
 import { NewTag } from "./NewTag";
+import { CrewButton, CrewTag, type CrewChip } from "./CrewMarks";
 
 // Shared grid template — header row in AircraftCard and the defects list must
 // use the same one so the Status column lines up across event / defect rows.
@@ -26,10 +27,11 @@ import { NewTag } from "./NewTag";
 // hairline dividers — the table reads like a ledger instead of a UI.
 // WOQ / WO are 100px — fits the ERP's 11-char ids (e.g. "WOQ26-00024") in
 // 11px mono without truncating. Status is 210px for the longest small-caps
-// pill, "WOQ + booking created". Actions is 144px: four 24px icon buttons
-// plus the note slot, which widens to a ~30px badge once a note exists.
+// pill, "WOQ + booking created". Actions is 168px: five 24px icon buttons
+// (crew, extend/defer, close, edit, delete) plus the note slot, which widens
+// to a ~30px badge once a note exists.
 export const EVENTS_GRID_COLS =
-  "grid-cols-[100px_100px_minmax(0,1fr)_210px_100px_104px_70px_70px_144px]";
+  "grid-cols-[100px_100px_minmax(0,1fr)_210px_100px_104px_70px_70px_168px]";
 
 const sevSquare: Record<Severity, string> = {
   green: "bg-sev-green-edge",
@@ -68,7 +70,11 @@ type Props = {
   // NEW cut-off (last production meeting); null/absent = no NEW markers
   // (external aircraft, history views).
   newSinceMs?: number | null;
+  // People on the hangar visit(s) this event is booked into.
+  crew?: CrewChip[];
   readOnly?: boolean;
+  // Members with a people list: change the crew from here.
+  onCrew?: () => void;
   onOpenNotes: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -83,7 +89,9 @@ export default function EventRow({
   hangarEntryMs,
   notes,
   newSinceMs = null,
+  crew,
   readOnly = false,
+  onCrew,
   onOpenNotes,
   onEdit,
   onDelete,
@@ -174,6 +182,7 @@ export default function EventRow({
         />
         {isNew && <NewTag title="Event added since the last production meeting" />}
         <FullTextTitle text={event.warning} />
+        <CrewTag crew={crew} />
       </span>
       <div className="pr-2">
         <PlanStatusPill status={planStatus} />
@@ -263,6 +272,7 @@ export default function EventRow({
         />
         {!readOnly && (
           <>
+            {onCrew && <CrewButton crew={crew} onClick={onCrew} />}
             <button
               type="button"
               onClick={onExtend}

@@ -90,6 +90,21 @@ export default {
           "past-edge": "hsl(var(--hangar-past-edge))",
           "past-fg": "hsl(var(--hangar-past-fg))",
         },
+        away: {
+          bg: "hsl(var(--away-bg))",
+          edge: "hsl(var(--away-edge))",
+          fg: "hsl(var(--away-fg))",
+        },
+        atwork: {
+          bg: "hsl(var(--atwork-bg))",
+          edge: "hsl(var(--atwork-edge))",
+          fg: "hsl(var(--atwork-fg))",
+        },
+        dept: {
+          bg: "hsl(var(--dept-bg))",
+          edge: "hsl(var(--dept-edge))",
+          fg: "hsl(var(--dept-fg))",
+        },
         fl: {
           bg: "hsl(var(--fl-bg))",
           edge: "hsl(var(--fl-edge))",

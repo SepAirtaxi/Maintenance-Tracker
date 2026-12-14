@@ -21,6 +21,7 @@ import type { Defect, Note } from "@/types";
 import FullTextTitle from "./FullTextTitle";
 import { LineNoteButton } from "./NoteMarkers";
 import { NewTag } from "./NewTag";
+import { CrewButton, CrewTag, type CrewChip } from "./CrewMarks";
 
 // Share the events grid template so the Status column lines up vertically
 // across event and defect rows on the same aircraft card.
@@ -36,7 +37,11 @@ type Props = {
   notesByDefect: ReadonlyMap<string, Note[]>;
   // NEW cut-off (last production meeting); null = no NEW markers.
   newSinceMs: number | null;
+  // defectId → people on the hangar visit(s) it's booked into.
+  crewByDefect?: ReadonlyMap<string, CrewChip[]>;
   readOnly?: boolean;
+  // Members with a people list: change the crew from here.
+  onCrew?: (defect: Defect) => void;
   onOpenNotes: (defect: Defect) => void;
   onEdit: (defect: Defect) => void;
   onDelete: (defect: Defect) => void;
@@ -96,7 +101,9 @@ export default function DefectsList({
   bookingPhases,
   notesByDefect,
   newSinceMs,
+  crewByDefect,
   readOnly = false,
+  onCrew,
   onOpenNotes,
   onEdit,
   onDelete,
@@ -204,6 +211,7 @@ export default function DefectsList({
                 onClick={() => onViewDeferralHistory(d)}
               />
               <FullTextTitle text={d.title} />
+              <CrewTag crew={crewByDefect?.get(d.id)} />
             </div>
             <div className="pr-2">
               <PlanStatusPill status={planStatus} />
@@ -248,6 +256,9 @@ export default function DefectsList({
               />
               {!readOnly && (
                 <>
+                  {onCrew && (
+                    <CrewButton crew={crewByDefect?.get(d.id)} onClick={() => onCrew(d)} />
+                  )}
                   <button
                     type="button"
                     onClick={() => onDefer(d)}

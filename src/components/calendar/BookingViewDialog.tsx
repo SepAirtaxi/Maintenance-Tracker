@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Building2, Check, MapPin, Pencil, StickyNote } from "lucide-react";
+import { Building2, Check, MapPin, Pencil, StickyNote, Users } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -10,12 +10,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { formatBookingRange } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { OptionTag } from "@/components/calendar/OptionTag";
+import { compareStaff, describeDayKeys } from "@/lib/manpower";
 import type {
   Booking,
   BookingItemResolution,
   Defect,
   Location,
   MaintenanceEvent,
+  Staff,
 } from "@/types";
 
 type Props = {
@@ -26,6 +29,9 @@ type Props = {
   onClose: () => void;
   onEdit: () => void;
   readOnly: boolean;
+  // People list (members only) — names the crew. Absent or empty → no
+  // crew box.
+  staff?: Staff[];
 };
 
 function daysBetween(fromMs: number, toMs: number): number {
@@ -41,6 +47,7 @@ export default function BookingViewDialog({
   onClose,
   onEdit,
   readOnly,
+  staff,
 }: Props) {
   const linkedLocation = useMemo(() => {
     if (!booking?.locationId) return null;
@@ -107,6 +114,15 @@ export default function BookingViewDialog({
     });
   }, [booking, linkedDefects]);
 
+  const crew = useMemo(() => {
+    if (!booking || !staff) return [];
+    const byId = new Map(staff.map((s) => [s.id, s]));
+    return booking.crew
+      .map((c) => ({ c, s: byId.get(c.staffId) }))
+      .filter((x): x is { c: (typeof booking.crew)[number]; s: Staff } => !!x.s)
+      .sort((a, b) => compareStaff(a.s, b.s));
+  }, [booking, staff]);
+
   if (!booking) return null;
 
   const fromMs = booking.from.toMillis();
@@ -140,6 +156,12 @@ export default function BookingViewDialog({
             <span className="text-muted-foreground font-normal text-sm">
               · Booking
             </span>
+            {booking.option && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                <OptionTag className="text-foreground" />
+                agreed with OPS, may still change
+              </span>
+            )}
           </DialogTitle>
         </DialogHeader>
 
@@ -187,6 +209,34 @@ export default function BookingViewDialog({
               {linkedLocation.notes && (
                 <div className="text-xs text-muted-foreground mt-0.5">
                   {linkedLocation.notes}
+                </div>
+              )}
+            </div>
+          )}
+
+          {staff && staff.length > 0 && (
+            <div className="border border-foreground/15 bg-card px-3 py-2">
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <Users className="h-3 w-3" />
+                Crew
+              </div>
+              {crew.length === 0 ? (
+                <div className="mt-0.5 text-sm italic text-muted-foreground">
+                  Nobody on it yet.
+                </div>
+              ) : (
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  {crew.map(({ c, s }) => (
+                    <span key={s.id} className="inline-flex items-baseline gap-1.5">
+                      <span className="font-mono text-xs font-bold">{s.initials}</span>
+                      <span>{s.name}</span>
+                      {c.days && (
+                        <span className="text-xs text-muted-foreground">
+                          · {describeDayKeys(c.days)}
+                        </span>
+                      )}
+                    </span>
+                  ))}
                 </div>
               )}
             </div>

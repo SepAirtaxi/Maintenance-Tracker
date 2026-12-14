@@ -89,6 +89,23 @@ Ops plans in Flightlogger's booking calendar; the Maintenance Calendar now shows
   - The booking dialog (calendar + overview) has an **All day** tick box, ticked by default, with 24-hour `TimeInput` fields behind it. Clicking an hour cell in the Day view pre-fills the times but still starts as all day.
   - **Rule:** the calendar and the overlap check use the exact span (`bookingSpanMs`, end-exclusive). Everything else (in hangar, rolled out, closeout, chips, WO reminder) reasons in whole days, via `bookingFirstDayMs`. A timed booking counts for every day it touches. Helpers are in `src/lib/bookingTime.ts`: use them, don't re-derive.
 
+## Manpower planning (round 1 built 2026-12-14)
+
+Multi-session project — **read `docs/manpower-planning.md` first** and keep its Status current. Replaces the maintenance department's Outlook calendar.
+
+- **One calendar, three tabs**, not several calendars: **Week** (default, the Outlook-style glance) · **Aircraft** (the old calendar) · **People**. Same entries everywhere; you plan in the Calendar and the rest of the app only shows it.
+- **People are not logins.** `staff` collection (maintenance dept incl. office staff), `aircraftTech` gates the crew picker and "Free". Temps/leavers use `firstDay`/`lastDay` — never delete a used person. Initials unique.
+- **The booking is the container:** `Booking.crew` = `{ staffId, days: null | "YYYY-MM-DD"[] }` (null = whole visit). Partial allocation is a second layer ("Only some days") — keep it that way, no date fields.
+- **Person entries** (`staffEntries`): whole days + optional clock on one day; away-all-day = unavailable, part-day or at-work notes = available. **Sick never carries text.** Department events in `deptEvents`.
+- **No warnings, only information** (same rule as the FL calendar): away people show greyed with the reason; nothing is blocked.
+- **Colours:** every block gets a light desaturated colour (SEP): aircraft green (`hangar-*`), Flightlogger blue (`fl-*`), away all day heather (`away-*`), at work but worth knowing sand (`atwork-*`: home, late start, leaves early, birthday, notes), department slate (`dept-*`). Amber is "today". No severity colours. Birthdays repeat yearly and carry a drawn Danish flag.
+- **"+ New" assumes no day** — dialogs ask for it first; the last day follows the first (`followFirstDay`).
+- Logic in `src/lib/manpower.ts` + `src/lib/workdays.ts` (Mon–Fri, day keys, Danish holidays) — use them, don't re-derive. All three collections are written by members only; read by members **and the shared view-only login** (`visning@aircat.dk`, fixed in `src/lib/access.ts` + `isSharedViewer()` in `firestore.rules` — change both together). `useAuth()`: `isViewer` = the shared login (read-only everywhere); `seesPeople` = anyone signed in. **No anonymous "View only" button and no self sign-up** (2026-12-14): the login page sends people to `ACCESS_CONTACT_EMAIL`; rules' `signedIn()` refuses anonymous sessions; member logins are made in the Firebase console. Mechanics use **laptops (~1280 px ThinkPads + 1920 px external monitors), not phones**.
+- **Repeats:** person entries and department events can repeat (`repeat` on the doc = the series; `lib/repeat.ts`). Grids only draw one-offs — always pass `expandSeries(...)` output for the window, never raw entries. Edit/delete "this one" = a one-off + the date in `skip`. AOG duty (`aog`) = Logistics' alternating weekend phone duty.
+- **Option bookings** (`Booking.option`): planned with OPS, may still change — counts as booked, only tagged (`OptionTag` / dashed `OPTION_EDGE`). Department events also show on each involved person's row. `holiday` is labelled **"Off"** (ferie/fri/afspadsering in one).
+- **Outlook import** (one-time move): `temp/outlook-build.py` (gitignored) cleans the CSV export into `temp/outlook-import.json`; People manager → *Import Outlook calendar* previews and writes it (`lib/outlookImport.ts`, safe to re-run).
+- **A click shows before it edits** (entries, department events, bookings): view dialog → Edit. Crew also shows (and can be changed) on the Overview's event/defect rows (`CrewMarks`, `CrewDialog`) — it still lives on the booking.
+
 ## External (customer) aircraft (built 2026-11-30)
 
 Part-145 customer aircraft tracked alongside the own fleet. Same `aircraft` collection, flagged `external: true` (absent = own fleet, no migration) + `customer { name, phone, email }`. Lifecycle is **release, not delete**: `released: true` moves it to the folded Released list on the External tab with history intact; Reactivate brings it back. Helpers in `src/lib/fleet.ts` (`isExternal`, `isOwnFleet`, `isReleased`, `groupFleetForPicker`) — use them, don't re-derive.
