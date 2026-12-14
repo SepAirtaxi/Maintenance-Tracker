@@ -57,6 +57,13 @@ export function entryBlockClass(
 ): string {
   const past =
     e.type !== "birthday" && e.to.toMillis() < startOfDay(new Date()).getTime();
+  // Off work is grey (darker while it matters, light once it's over — fading
+  // the dark grey would leave its white text unreadable).
+  if (e.type === "holiday") {
+    return past
+      ? "border-off-past-edge bg-off-past-bg text-off-past-fg hover:brightness-95"
+      : "border-off-edge bg-off-bg text-off-fg hover:brightness-110";
+  }
   return cn(
     isAwayAllDay(e)
       ? "border-away-edge bg-away-bg text-away-fg hover:brightness-95"

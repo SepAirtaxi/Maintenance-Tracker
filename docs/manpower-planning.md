@@ -15,6 +15,7 @@ Multi-session project. Read this first, and keep **Status** current at the end o
 - **2026-12-14 (late): repeats, AOG duty and the shared view-only login built** (see "Round 3"). Outlook export done via Outlook classic (`sample/calendartest2.CSV`); import decisions recorded under open question 2.
 - **2026-12-14 (night): round 4 built** (see "Round 4"): department events on each attendee's row; Option bookings; the anonymous "View only" button and self sign-up removed (login page says who to ask); "Holiday" shown as "Off"; the Outlook import (cleaned file + an import screen in the People manager).
   - **Next:** SEP does the set-up steps (open question 1) and runs the import (open question 2).
+- **2026-12-15: "Off" → "Off work", drawn grey.** SEP's last correction before showing it to colleagues — next feedback comes from production use.
 
 ## Why
 
@@ -56,7 +57,8 @@ The mechanics' pain is the real driver. They aren't allowed shared access to the
 27. **A department event shows on each involved person's row** on the People tab (as well as in the department lane).
 28. **"Option" bookings** (SEP): a visit planned with OPS at the production meeting that may still change. It counts as booked like any other; it only carries an *Option* tag (dashed edge on the block).
 29. **The shared login replaces the anonymous "View only" button**, and there's no self sign-up: the login page says to ask sep@aircat.dk (SEP hands out the shared password, and makes member logins).
-30. **Ferie / fri / afspadsering are one thing: "Off"** (SEP doesn't know the difference; the note can say more). Stored type stays `holiday`.
+30. **Ferie / fri / afspadsering are one thing: "Off work"** (SEP doesn't know the difference; the note can say more). Stored type stays `holiday`. Drawn **mid grey** with white text (SEP, 2026-12-15: plain "Off" in heather was confusing); a lighter grey once it's over.
+32. **Weekends stay off the People grid and Week board for now** (SEP, 2026-12-15: month view is already dense). Weekend entries may be wanted later — nothing stored stops that (see "Weekends later").
 31. **The import cleans up as it goes** (SEP): spelling, wrong times and other human errors are corrected; Danish/English mixing is fine. Interns came in as department events (as they were in Outlook) — Claude's choice, SEP may prefer people.
 
 ## Agreed shape (proposed by Claude, SEP: "sounds like a good plan")
@@ -128,6 +130,10 @@ The mechanics' pain is the real driver. They aren't allowed shared access to the
 - **Option bookings:** `Booking.option` (absent = false; `BookingInput.option`, omitted on update = unchanged; in the audit text). Tick box in the booking dialog; `OptionTag` + `OPTION_EDGE` (dashed) in `components/calendar/OptionTag.tsx`, shown on the Aircraft calendar, Week board, booking view, card chips (an OPTION cell), and as a dashed edge on People blocks.
 - **Login:** `LoginPage` is sign-in only, with "No login, or forgot it? Ask sep@aircat.dk" (`ACCESS_CONTACT_EMAIL` in `lib/access.ts`). `AuthContext` lost `signUp` / `signInAsViewer`; a leftover anonymous session is signed out on load. `isViewer` = the shared login; `seesPeople` = anyone signed in. Rules: `signedIn()` now refuses anonymous sessions, so they read nothing.
 - **Outlook import:** `lib/outlookImport.ts` (file format `outlook-import-1`, `parseImportFile`, `planImport` against live data — new / update / already there / problem) and `components/calendar/OutlookImport.tsx` (preview with tick boxes, Outlook original + what was cleaned per row, "Left out" list, writes one by one, stops on the first error). Opened from the People manager (`StaffManagerDialog` → *Import Outlook calendar*, members only).
+
+## Weekends later
+
+Stored data already covers weekends: entries and bookings are day ranges (holidays and AOG duty span Sat/Sun), and repeats are whole weeks. Only the screens leave Sat/Sun out. Showing them later is a display change — narrow weekend columns, or weekends shown only when something is on them. Things to revisit then: `crewOnDay` (crew count Mon–Fri only), `weekdaysBetween` (the "Length" in view dialogs), the People tab's day stepping, and the repeat picker's Mon–Fri weekday chips.
 
 ## Phases
 

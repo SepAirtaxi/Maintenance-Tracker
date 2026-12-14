@@ -43,7 +43,7 @@ export default function NewEntryChooser({ open, onOpenChange, onChoose, peopleRe
           <Tile
             icon={UserRound}
             title="Someone away or a note"
-            text="Off, sick, course, late start…"
+            text="Off work, sick, course, late start…"
             tone="border-away-edge bg-away-bg/60 text-away-fg hover:bg-away-bg"
             onClick={() => onChoose("person")}
             disabled={!peopleReady}

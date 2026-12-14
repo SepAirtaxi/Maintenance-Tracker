@@ -73,10 +73,10 @@ export function groupByTeam(staff: Staff[]): TeamGroup[] {
 
 // ─── Person entries ──────────────────────────────────────────────────────
 
-// `holiday` is shown as "Off": one label for every kind of not working —
-// ferie, fri, afspadsering (SEP, 2026-12-14); the note can say more.
+// `holiday` is shown as "Off work": one label for every kind of not working
+// — ferie, fri, afspadsering (SEP, 2026-12-14/15); the note can say more.
 export const ENTRY_TYPE_LABEL: Record<StaffEntryType, string> = {
-  holiday: "Off",
+  holiday: "Off work",
   sick: "Sick",
   course: "Course",
   wfh: "Working from home",
@@ -131,7 +131,7 @@ export function entryClock(
   return null;
 }
 
-// "Off", "Course: G1000", "Late start · 10:00", "Dentist · 10:00–12:00".
+// "Off work", "Course: G1000", "Late start · 10:00", "Dentist · 10:00–12:00".
 export function entryLabel(
   e: Pick<StaffEntry, "type" | "text" | "startTime" | "endTime">,
 ): string {

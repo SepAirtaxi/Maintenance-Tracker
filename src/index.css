@@ -109,11 +109,20 @@
        desaturated family as the booking colours above, on hues the
        calendar doesn't otherwise use (amber is "today", green/blue are
        bookings, violet marks external tails):
-         away   = heather — away the whole day (holiday, sick, course)
+         off    = mid grey — off work (ferie / fri / afspadsering), the
+                             commonest absence, so it reads at a glance
+                             (SEP, 2026-12-15); lighter grey once over
+         away   = heather — away the whole day otherwise (sick, course)
          atwork = sand    — at work, worth knowing (home, late start,
                             leaves early, birthday, notes)
          dept   = slate   — department events (audits, meetings, visits)
        Past entries are drawn fainter, like past bookings. */
+    --off-bg: 220 6% 46%;
+    --off-edge: 220 8% 36%;
+    --off-fg: 0 0% 100%;
+    --off-past-bg: 220 6% 84%;
+    --off-past-edge: 220 6% 68%;
+    --off-past-fg: 220 8% 34%;
     --away-bg: 292 26% 88%;
     --away-edge: 292 18% 64%;
     --away-fg: 292 32% 27%;

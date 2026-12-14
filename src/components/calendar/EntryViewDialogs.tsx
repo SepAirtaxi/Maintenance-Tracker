@@ -153,9 +153,11 @@ export function PersonEntryViewDialog({
           <div
             className={cn(
               "flex items-center gap-2 border px-3 py-2 text-sm font-medium",
-              awayAllDay
-                ? "border-away-edge bg-away-bg text-away-fg"
-                : "border-atwork-edge bg-atwork-bg text-atwork-fg",
+              entry.type === "holiday"
+                ? "border-off-edge bg-off-bg text-off-fg"
+                : awayAllDay
+                  ? "border-away-edge bg-away-bg text-away-fg"
+                  : "border-atwork-edge bg-atwork-bg text-atwork-fg",
             )}
           >
             {birthday && <DanishFlag className="h-[0.8em]" />}
