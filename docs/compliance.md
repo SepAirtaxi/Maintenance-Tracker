@@ -173,10 +173,13 @@ revision, and the AMP is weighed against it.
       2000 h / 5 y.
   - The builder now writes a Key and an S/N ranges column, and a Revision
     line on the Manual sheet.
-  - **Not yet seen in the browser:**
-    - The rules must be deployed first.
-    - Then import `temp/tb9_amm_library.xlsx` on the AMM tab.
-    - Then open AMP review → OY-CDJ / OY-CDP and print the form.
+- **2026-12-18 — tried in the browser.** SEP imported
+  `temp/tb9_amm_library.xlsx` (happy with how the library is grouped) and
+  printed the AMP review form for OY-CDJ (127 AMM + 220 AD/SB lines,
+  27 pages). Change after that: on Part A, the stance boxes are now stacked one
+  per line (`Ticks stacked`). The column went 12% → 7%, "Applies when"
+  10% → 13%, and the rest went to the note column. Part B's disposition boxes
+  still flow side by side.
 - **Next:**
   - SEP tries round 1 and reports what to change.
   - Seed the other types (TB 10, TB 20) when SEP supplies their Ch. 4 & 5.
@@ -194,12 +197,22 @@ revision, and the AMP is weighed against it.
   after a new or overhauled engine or new cylinders, and the muffler
   steel-wool check after replacement. The "1st 25 hrs A" inspection of a new
   aircraft is in the scheduled group.
-- **SL 10-064-04 (May 2024) "Temporary Revision of Maintenance Manual:
-  Airworthiness Limitations"**: SEP didn't know it. It is on mytbm.aero
-  (company login), `doc_online/open.php?id=8936`. Daher's current status list
-  shows only TR018-04 in force for Ch. 04, so the SL most likely announced
-  that TR or one it replaced. To confirm: open the SL and compare its TR
-  number and date with TR018-04.
+- **SL 10-064 R1, ATA 04 (APR 24) "Temporary Revision of Maintenance
+  Manual: Airworthiness Limitations"**: confirmed 2026-12-18 (SEP supplied
+  `temp/SL 10-064-04.pdf`). It announced TR018-04 ahead of its release, all TB
+  models. It merges the old "Engine service life" and "Propeller service
+  life" into one section that points to the Lycoming MM and Hartzell SL 61
+  (latest revisions), and drops the obsolete GSAC / AC 20-37 references. The
+  published TR018-04 (EASA approval 10/09/2025, pages OCT 25) is the binding
+  text and adds "Refer to Sensenich manual instructions", which the SL's
+  table lacks. The seed already follows TR018-04, so **no change to the
+  workbook was needed**. TR018-04 changes only Ch. 4 pages 1 and 4; page 3
+  (structure, engine mount, nose gear mount) is unchanged from SEP 06.
+  - The SL also says that referring to the engine and propeller makers'
+    documents means taking their airworthiness limitations from them, not
+    applying those documents in full.
+  - It is a different document from SB 10-064-28 (the cancelled venting
+    hoses): Daher numbers SBs and SLs separately.
 
 ## Notes from the manual worth knowing
 

@@ -228,10 +228,15 @@ export function AdsbSections({ groups, form = false }: { groups: LineGroup[]; fo
   );
 }
 
-// Boxes to tick by hand.
-export function Ticks({ choices }: { choices: string[] }) {
+// Boxes to tick by hand. `stacked` puts each choice on its own line (the AMP
+// review form's Part A); otherwise they flow side by side and wrap.
+export function Ticks({ choices, stacked = false }: { choices: string[]; stacked?: boolean }) {
   return (
-    <div className="flex flex-wrap gap-x-2 gap-y-0.5 font-normal">
+    <div
+      className={
+        stacked ? "flex flex-col items-start gap-y-0.5 font-normal" : "flex flex-wrap gap-x-2 gap-y-0.5 font-normal"
+      }
+    >
       {choices.map((c) => (
         <span key={c} className="inline-flex items-center gap-1 whitespace-nowrap">
           <span className="inline-block h-2.5 w-2.5 border border-black" />

@@ -206,8 +206,8 @@ function AmmTable({ group: g }: { group: AmmGroup }) {
             <th className="w-[10%] py-0.5 pr-2 font-semibold">AMM reference</th>
             <th className="w-[23%] py-0.5 pr-2 font-semibold">Item (AMM wording)</th>
             <th className="w-[15%] py-0.5 pr-2 font-semibold">Limit</th>
-            <th className="w-[10%] py-0.5 pr-2 font-semibold">Applies when</th>
-            <th className="w-[12%] py-0.5 pr-2 font-semibold">Stance</th>
+            <th className="w-[13%] py-0.5 pr-2 font-semibold">Applies when</th>
+            <th className="w-[7%] py-0.5 pr-2 font-semibold">Stance</th>
             <th className="w-[6.5%] py-0.5 pr-2 font-semibold">Last done</th>
             <th className="w-[6%] py-0.5 pr-2 font-semibold">TTAF</th>
             <th className="w-[6%] py-0.5 pr-2 font-semibold">WO</th>
@@ -256,7 +256,7 @@ function AmmRow({ line: l }: { line: AmmLine }) {
         ) : open ? (
           <>
             {l.state === "reassess" && a && <div>Re-assess (was {AMM_STATUS_LABEL[a.status]})</div>}
-            <Ticks choices={["In AMP", "N/A", "Open"]} />
+            <Ticks stacked choices={["In AMP", "N/A", "Open"]} />
           </>
         ) : (
           a && AMM_STATUS_LABEL[a.status]
