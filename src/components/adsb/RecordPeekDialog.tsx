@@ -174,7 +174,7 @@ export default function RecordPeekDialog({ itemId, data, onPick, onClose, onAnsw
               <Button type="button" variant="outline" onClick={onClose}>
                 Close
               </Button>
-              <Button type="button" onClick={() => navigate(`/adsb/item/${item.id}`)}>
+              <Button type="button" onClick={() => navigate(`/compliance/item/${item.id}`)}>
                 Open record
                 <ArrowRight className="h-4 w-4" />
               </Button>

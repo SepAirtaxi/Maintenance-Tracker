@@ -117,7 +117,8 @@ service cloud.firestore {
         && resource.data.ownerUid == request.auth.uid;
     }
 
-    // AD/SB Manager (08). Members only, read included.
+    // Compliance (08) — AD/SB part (was the AD/SB Manager). Members only,
+    // read included. Collection names kept from the AD/SB Manager.
     // Library records: one per AD/SB action. Deleting is allowed (the app
     // only offers it for a record nobody has answered yet).
     match /adsbItems/{itemId} {
@@ -126,6 +127,21 @@ service cloud.firestore {
     // Answers per aircraft / component line. Never deleted — a changed
     // answer keeps the old one in its own history.
     match /adsbAssessments/{assessmentId} {
+      allow read, create, update: if isMember();
+      allow delete: if false;
+    }
+    // Compliance (08) — AMM Chapter 4 & 5 limits. Manuals and their rows
+    // (a manual nobody has answered against can be deleted with its rows;
+    // rows a revision drops are only marked removed). Members only.
+    match /ammManuals/{manualId} {
+      allow read, write: if isMember();
+    }
+    match /ammItems/{itemId} {
+      allow read, write: if isMember();
+    }
+    // AMP-review answers per aircraft. Never deleted — a changed answer
+    // keeps the old one in its own history.
+    match /ammAnswers/{answerId} {
       allow read, create, update: if isMember();
       allow delete: if false;
     }

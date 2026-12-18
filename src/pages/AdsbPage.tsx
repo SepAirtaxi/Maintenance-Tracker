@@ -17,25 +17,34 @@ import ItemFormDialog, { blankItem } from "@/components/adsb/ItemFormDialog";
 import FleetSheetImportDialog from "@/components/adsb/FleetSheetImportDialog";
 import RecordImportDialog from "@/components/adsb/RecordImportDialog";
 import ComponentFormDialog from "@/components/adsb/ComponentFormDialog";
+import AmmLibrary from "@/components/adsb/AmmLibrary";
+import AmmImportDialog from "@/components/adsb/AmmImportDialog";
+import AmpReviewPanel, { AmpPicker } from "@/components/adsb/AmpReviewPanel";
+import { useAmmData } from "@/components/adsb/useAmmData";
+import { manualsFor } from "@/adsb/amm";
 import { ComponentKindIcon } from "@/components/adsb/icons";
 import { ErrorNote } from "@/components/adsb/formKit";
 import type { ItemInput } from "@/services/adsb";
 
-type View = "library" | "aircraft" | "review";
+// Compliance (08, was the AD/SB Manager — renamed 2026-12-17): the AD/SB
+// library and dispositions, the AMM Chapter 4 & 5 limits per airframe, and
+// the consolidated AMP review that weighs the AMP against both.
+type View = "library" | "amm" | "aircraft" | "review" | "amp";
+const VIEWS: View[] = ["library", "amm", "aircraft", "review", "amp"];
 const NOT_INSTALLED = "__not-installed";
 
 export default function AdsbPage() {
   const data = useAdsbData();
+  const amm = useAmmData();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const view = (["library", "aircraft", "review"].includes(params.get("view") ?? "")
-    ? params.get("view")
-    : "library") as View;
+  const view = (VIEWS.includes(params.get("view") as View) ? params.get("view") : "library") as View;
 
   const [answering, setAnswering] = useState<LineView[]>([]);
   const [newItem, setNewItem] = useState<ItemInput | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [recordImportOpen, setRecordImportOpen] = useState(false);
+  const [ammImportOpen, setAmmImportOpen] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -52,12 +61,22 @@ export default function AdsbPage() {
     data.ownFleet.find((a) => classifyEngineType(a.model) === "piston")?.tailNumber ??
     data.ownFleet[0]?.tailNumber ??
     "";
-  const pickTail = (t: string) => {
+  const pickTail = (t: string, v: View = "aircraft") => {
     const next = new URLSearchParams(params);
-    next.set("view", "aircraft");
+    next.set("view", v);
     next.set("tail", t);
     setParams(next, { replace: true });
   };
+  // The AMP review lists aircraft an AMM covers or that are AD/SB tracked.
+  const ampTails = useMemo(
+    () =>
+      data.ownFleet
+        .map((a) => data.registerFor(a.tailNumber))
+        .filter((reg) => reg.adTracking || manualsFor(reg, amm.manuals).length > 0)
+        .map((reg) => reg.tailNumber),
+    [data, amm.manuals],
+  );
+  const ampTail = ampTails.includes(params.get("tail") ?? "") ? params.get("tail")! : (ampTails[0] ?? "");
 
   const summary = useMemo(() => {
     const inForce = data.items.filter((i) => i.status === "in-force");
@@ -95,19 +114,25 @@ export default function AdsbPage() {
     <div className="space-y-6">
       <header className="space-y-1">
         <div className="flex items-center gap-3">
-          <span className="font-mono text-[10px] uppercase tracking-spec text-muted-foreground">08 / AD/SB</span>
+          <span className="font-mono text-[10px] uppercase tracking-spec text-muted-foreground">08 / Compliance</span>
           <span className="h-px w-12 flex-1 bg-foreground/15" />
         </div>
         <div className="flex items-end justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="font-display text-2xl font-medium leading-none tracking-tight">AD/SB Manager</h1>
+            <h1 className="font-display text-2xl font-medium leading-none tracking-tight">Compliance</h1>
             <p className="text-sm text-muted-foreground">
-              Every AD and SB against the fleet’s types, and its disposition on each aircraft and component —
-              including the ones that don’t apply. Done and due dates stay in AMS.
+              Every AD and SB against the fleet’s types and the AMM Chapter 4 & 5 limits of each airframe, with
+              where each stands on every aircraft — what the yearly AMP review weighs the programme against. Due
+              dates stay in AMS.
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
-            {view === "aircraft" ? (
+            {view === "amm" ? (
+              <Button onClick={() => setAmmImportOpen(true)}>
+                <Upload className="h-4 w-4" />
+                Import AMM workbook
+              </Button>
+            ) : view === "amp" ? null : view === "aircraft" ? (
               <>
                 <Button variant="outline" onClick={() => setImportOpen(true)}>
                   <FileSpreadsheet className="h-4 w-4" />
@@ -144,13 +169,16 @@ export default function AdsbPage() {
         <Tabs value={view} onValueChange={(v) => setView(v as View)}>
           <TabsList>
             <TabsTrigger value="library" className="gap-1.5">
-              Library <TabCount n={data.items.length} />
+              AD/SB library <TabCount n={data.items.length} />
+            </TabsTrigger>
+            <TabsTrigger value="amm" className="gap-1.5">
+              AMM Ch. 4 & 5 <TabCount n={amm.manuals.length} />
             </TabsTrigger>
             <TabsTrigger value="aircraft" className="gap-1.5">
               Aircraft <TabCount n={data.ownFleet.length} />
             </TabsTrigger>
             <TabsTrigger value="review" className="gap-1.5">
-              Review{" "}
+              AD/SB review{" "}
               {reviewCount > 0 ? (
                 <span
                   title={summary.open ? `${summary.open} open` : undefined}
@@ -167,20 +195,44 @@ export default function AdsbPage() {
                 <TabCount n={0} />
               )}
             </TabsTrigger>
+            <TabsTrigger value="amp" className="gap-1.5">
+              AMP review <TabCount n={ampTails.length} />
+            </TabsTrigger>
           </TabsList>
         </Tabs>
         {!data.loading && (
           <p className="text-[12px] text-muted-foreground">
             <Fig n={summary.ads} /> ADs and <Fig n={summary.sbs} /> SBs in force ·{" "}
             <Fig n={summary.tracked} /> of {summary.pistons} piston aircraft tracked
+            {!amm.loading && (
+              <>
+                {" "}
+                · <Fig n={amm.manuals.length} /> AMM{amm.manuals.length === 1 ? "" : "s"} (
+                <Fig n={amm.items.filter((i) => i.status === "in-force").length} /> rows)
+              </>
+            )}
           </p>
         )}
       </div>
 
       <ErrorNote>{data.error ?? exportError}</ErrorNote>
+      {(view === "amm" || view === "amp") && <ErrorNote>{amm.error}</ErrorNote>}
 
-      {data.loading ? (
-        <p className="text-sm text-muted-foreground">Loading AD/SB data…</p>
+      {data.loading || ((view === "amm" || view === "amp") && amm.loading) ? (
+        <p className="text-sm text-muted-foreground">Loading compliance data…</p>
+      ) : view === "amm" ? (
+        <AmmLibrary amm={amm} data={data} onImport={() => setAmmImportOpen(true)} />
+      ) : view === "amp" ? (
+        <div className="grid grid-cols-[14rem_minmax(0,1fr)] items-start gap-5">
+          <AmpPicker data={data} amm={amm} tail={ampTail} onPick={(t) => pickTail(t, "amp")} />
+          {ampTail ? (
+            <AmpReviewPanel key={ampTail} tail={ampTail} data={data} amm={amm} onAnswerAdsb={setAnswering} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Nothing to review yet — import an AMM on the AMM tab, or switch AD/SB tracking on for an aircraft.
+            </p>
+          )}
+        </div>
       ) : view === "library" ? (
         <LibraryList data={data} onNew={openNew} onAnswer={setAnswering} />
       ) : view === "review" ? (
@@ -212,10 +264,11 @@ export default function AdsbPage() {
         prefill={newItem}
         createLink={null}
         data={data}
-        onSaved={(id) => id && navigate(`/adsb/item/${id}`)}
+        onSaved={(id) => id && navigate(`/compliance/item/${id}`)}
       />
       <FleetSheetImportDialog open={importOpen} onOpenChange={setImportOpen} data={data} />
       <RecordImportDialog open={recordImportOpen} onOpenChange={setRecordImportOpen} data={data} />
+      <AmmImportDialog open={ammImportOpen} onOpenChange={setAmmImportOpen} amm={amm} />
     </div>
   );
 }

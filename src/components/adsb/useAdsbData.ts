@@ -56,7 +56,7 @@ export function useAdsbData(): AdsbData {
     const fail = (err: Error) =>
       setError(
         /permission/i.test(err.message)
-          ? "No access to the AD/SB data. The Firestore rules for the AD/SB Manager may not be deployed yet."
+          ? "No access to the AD/SB data. The Firestore rules for the Compliance module may not be deployed yet."
           : err.message || "Couldn't load the AD/SB data.",
       );
     const unsubs = [

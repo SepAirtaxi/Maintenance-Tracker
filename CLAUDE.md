@@ -126,7 +126,16 @@ Part-145 customer aircraft tracked alongside the own fleet. Same `aircraft` coll
 - **No forecasting** — record of what happened only (hours and dates stay separate).
 - **Print** (added 2026-12-01): while the dialog is open, a hidden print-only copy (`.stats-print`, a portal straight under `<body>`) renders the same `StatsBody` in the current By month / Accumulated view. On paper it's the only thing shown (index.css), so the Print button and Ctrl+P give the same report. Masthead carries a **Snapshot** date + time, set when printing starts (`beforeprint`). Landscape (global `@page`), ledger starts sheet 2 with its own tail + snapshot caption. Anything added to `StatsBody` prints automatically. Use `print` to hide on-screen-only controls.
 
-## AD/SB Manager (08, round 1 built 2026-12-07)
+## Compliance (08) — AMM Ch. 4 & 5 + AMP review (round 1 built 2026-12-17)
+
+The AD/SB Manager was renamed **Compliance** (route `/compliance`, old `/adsb…` links redirect, Firestore collections keep their `adsb*` names). It is for the yearly AMP review. Multi-session — **read `docs/compliance.md` first** and keep its Status current.
+
+- **AMM library per manual** (`ammManuals` / `ammItems`): Chapter 4 & 5 limits in the **AMM's wording**, one row per scheduled inspection (never every step), hoses one row per P/N. Rows only change by importing the next revision's workbook (built by Claude with `tools/amm-seeding/`). It's matched by P/N, rows by **Key**. Changes in substance → new row version → answers read Re-assess; removed rows are marked, never deleted.
+- **AMP review tab** = one aircraft, Part A AMM + Part B AD/SB. Every line needs a stance (In AMP / N/A + reason / Open); AMM "In AMP" carries last done (date, TTAF, WO) **entered only while doing the review — never a next due, never overdue** (SEP). **Certain N/A** (MSN outside every S/N range) is pre-filled and confirmed by a person. Answers `ammAnswers`, stamped, never deleted.
+- **Printed AMP review form** + review and approval page, same print set-up as the AD/SB status report (`.adsb-print`, shared `AdsbSections`). Nothing about the sign-off is stored.
+- Logic `src/adsb/amm.ts`, `ammSheet.ts`; service `services/amm.ts`; UI `components/adsb/Amm*`, `AmpReview*`. STC/ICA and CS-STAN come later.
+
+## AD/SB Manager (08, round 1 built 2026-12-07) — now the AD/SB part of Compliance
 
 Multi-session project — **read `docs/adsb-manager.md` first** (decisions, how it works, status, next steps). Keep that file's Status section current at the end of every session that touches the module.
 

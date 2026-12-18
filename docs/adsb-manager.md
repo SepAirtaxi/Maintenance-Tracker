@@ -6,6 +6,12 @@ Newest status at the top of "Status"; decisions are kept with their dates.
 
 ## Status
 
+- **2026-12-17 — module renamed "08 Compliance"** (route `/compliance`;
+  `/adsb…` redirects; collections unchanged). It gains an AMM Chapter 4 & 5
+  library and a consolidated AMP review (AMM + AD/SB, printed form with
+  approval page). That work is logged in `docs/compliance.md`.
+  `AdsbPrint` now shares its AD/SB tables (`AdsbSections`) with the AMP
+  review form.
 - **2026-12-08 (night, part 2) — hangar checklist for OY-CDJ's appliance
   lines.** SEP's printed review list (snapshot 13:47, 26 lines) = AD
   2018-0030 (9) + the 17 appliance lines from the equipment workbook. The six

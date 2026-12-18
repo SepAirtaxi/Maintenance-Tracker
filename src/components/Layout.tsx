@@ -136,8 +136,8 @@ const navItems = [
     viewerVisible: false,
   },
   {
-    to: "/adsb",
-    label: "AD/SB",
+    to: "/compliance",
+    label: "Compliance",
     code: "08",
     icon: ShieldCheck,
     end: false,

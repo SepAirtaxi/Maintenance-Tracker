@@ -317,8 +317,8 @@ export default function AdsbItemPage() {
         createLink={form?.link ?? null}
         data={data}
         onSaved={(newId) => {
-          if (newId === null) navigate("/adsb");
-          else if (newId !== item.id) navigate(`/adsb/item/${newId}`);
+          if (newId === null) navigate("/compliance");
+          else if (newId !== item.id) navigate(`/compliance/item/${newId}`);
         }}
       />
     </div>
@@ -328,7 +328,7 @@ export default function AdsbItemPage() {
 function BackLink() {
   return (
     <Link
-      to="/adsb"
+      to="/compliance"
       className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-spec text-muted-foreground hover:text-foreground"
     >
       <ArrowLeft className="h-3.5 w-3.5" />
@@ -382,7 +382,7 @@ function LinkRow({
       <div className="min-w-0 flex-1">
         <div className="label-eyebrow">{l.label}</div>
         <Link
-          to={`/adsb/item/${l.other.id}`}
+          to={`/compliance/item/${l.other.id}`}
           title="Open the record"
           className="mt-0.5 inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 transition-opacity hover:opacity-80"
         >

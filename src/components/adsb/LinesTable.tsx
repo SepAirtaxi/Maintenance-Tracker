@@ -141,7 +141,7 @@ export default function LinesTable({
                   <td className="px-2 py-2">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <Link
-                        to={`/adsb/item/${l.item.id}`}
+                        to={`/compliance/item/${l.item.id}`}
                         title="Open the record"
                         className="transition-opacity hover:opacity-80"
                       >

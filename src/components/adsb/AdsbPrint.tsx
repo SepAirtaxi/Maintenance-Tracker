@@ -66,7 +66,7 @@ const COLS = 9;
 
 // A CSS string for the page footer. It is written into a <style> as is, so
 // no quote, backslash or tag may break out of it.
-const cssString = (s: string) => `"${s.replace(/[\\"]/g, "\\$&").replace(/[\r\n<>]/g, " ")}"`;
+export const cssString = (s: string) => `"${s.replace(/[\\"]/g, "\\$&").replace(/[\r\n<>]/g, " ")}"`;
 
 export function AdsbReport({ reg, groups, snapshot, preparedBy, signOff }: Props) {
   const total = groups.reduce((n, g) => n + g.lines.length, 0);
@@ -119,6 +119,22 @@ export function AdsbReport({ reg, groups, snapshot, preparedBy, signOff }: Props
         through the AMP, their timing held in AMS. Superseded and cancelled records are not listed.
       </p>
 
+      <AdsbSections groups={groups} />
+      {groups.length === 0 && <p className="mt-4 text-sm">No AD/SB records reach this aircraft yet.</p>}
+
+      {signOff && <ApprovalPage reg={reg} groups={groups} stamp={stamp} total={total} signOff={signOff} />}
+    </>
+  );
+}
+
+// The AD/SB tables of a report, one per target (airframe, each component).
+// With `form` (the AMP review form), a line still to be answered prints
+// boxes to tick — or, where the S/N is outside the affected range, N/A
+// pre-filled (SEP, 2026-12-17: every line needs a stance; a certain N/A may
+// be pre-filled).
+export function AdsbSections({ groups, form = false }: { groups: LineGroup[]; form?: boolean }) {
+  return (
+    <>
       {groups.map((g) => (
         <section key={g.key} className="mt-3">
           <table className="w-full border-collapse text-[9.5px] leading-snug">
@@ -171,8 +187,22 @@ export function AdsbReport({ reg, groups, snapshot, preparedBy, signOff }: Props
                       {l.item.timing && <div className="text-black/70">{l.item.timing}</div>}
                     </td>
                     <td className="py-0.5 pr-2 font-semibold">
-                      {a ? ANSWER_LABEL[a.status] : LINE_STATE_LABEL[l.state]}
-                      {l.state === "reassess" && <div className="font-normal">(re-assess: revised)</div>}
+                      {form && l.state === "not-assessed" && l.serialCheck === "out" ? (
+                        <>
+                          {ANSWER_LABEL.na}
+                          <div className="font-normal">S/N {l.serial} outside the affected range · pre-filled</div>
+                        </>
+                      ) : form && (l.state === "not-assessed" || l.state === "reassess") ? (
+                        <>
+                          {l.state === "reassess" && a && <div>Re-assess (was {ANSWER_LABEL[a.status]})</div>}
+                          <Ticks choices={["N/A", "Open", "In AMP", "Complied", ...(l.item.kind === "SB" ? ["Not adopted"] : [])]} />
+                        </>
+                      ) : (
+                        <>
+                          {a ? ANSWER_LABEL[a.status] : LINE_STATE_LABEL[l.state]}
+                          {l.state === "reassess" && <div className="font-normal">(re-assess: revised)</div>}
+                        </>
+                      )}
                     </td>
                     <td className="py-0.5 pr-2 font-mono">{complied ? a.wo || "—" : ""}</td>
                     <td className="py-0.5 pr-2 font-mono">{complied ? formatDoneDate(a.doneDate) || "—" : ""}</td>
@@ -194,10 +224,21 @@ export function AdsbReport({ reg, groups, snapshot, preparedBy, signOff }: Props
           </table>
         </section>
       ))}
-      {groups.length === 0 && <p className="mt-4 text-sm">No AD/SB records reach this aircraft yet.</p>}
-
-      {signOff && <ApprovalPage reg={reg} groups={groups} stamp={stamp} total={total} signOff={signOff} />}
     </>
+  );
+}
+
+// Boxes to tick by hand.
+export function Ticks({ choices }: { choices: string[] }) {
+  return (
+    <div className="flex flex-wrap gap-x-2 gap-y-0.5 font-normal">
+      {choices.map((c) => (
+        <span key={c} className="inline-flex items-center gap-1 whitespace-nowrap">
+          <span className="inline-block h-2.5 w-2.5 border border-black" />
+          {c}
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -312,7 +353,7 @@ function ApprovalPage({
   );
 }
 
-function SignatureBlock({ heading, name, role }: { heading: string; name: string; role: string }) {
+export function SignatureBlock({ heading, name, role }: { heading: string; name: string; role: string }) {
   return (
     <div className="[break-inside:avoid]">
       <div className="border-b border-black pb-0.5 text-[10px] font-bold uppercase tracking-spec">{heading}</div>
@@ -331,6 +372,6 @@ function SignatureBlock({ heading, name, role }: { heading: string; name: string
 }
 
 // A line to write on.
-function Blank({ className }: { className?: string }) {
+export function Blank({ className }: { className?: string }) {
   return <span className={cn("inline-block h-4 min-w-[6rem] border-b border-black align-bottom", className)} />;
 }

@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { AuthProvider } from "@/context/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Layout from "@/components/Layout";
@@ -89,7 +89,7 @@ export default function App() {
             }
           />
           <Route
-            path="/adsb"
+            path="/compliance"
             element={
               <ProtectedRoute membersOnly>
                 <AdsbPage />
@@ -97,13 +97,17 @@ export default function App() {
             }
           />
           <Route
-            path="/adsb/item/:id"
+            path="/compliance/item/:id"
             element={
               <ProtectedRoute membersOnly>
                 <AdsbItemPage />
               </ProtectedRoute>
             }
           />
+          {/* The module was the AD/SB Manager at /adsb until 2026-12-17 —
+              old links and bookmarks still land. */}
+          <Route path="/adsb" element={<AdsbRedirect />} />
+          <Route path="/adsb/item/:id" element={<AdsbRedirect />} />
           {/* Old /aircraft URL — redirect to settings for any bookmarked links. */}
           <Route
             path="/aircraft"
@@ -122,4 +126,11 @@ export default function App() {
       </Routes>
     </AuthProvider>
   );
+}
+
+// /adsb?… → /compliance?…, /adsb/item/:id → /compliance/item/:id.
+function AdsbRedirect() {
+  const { id } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/compliance${id ? `/item/${id}` : ""}${search}`} replace />;
 }
