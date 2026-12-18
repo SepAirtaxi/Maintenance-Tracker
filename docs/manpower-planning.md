@@ -16,6 +16,7 @@ Multi-session project. Read this first, and keep **Status** current at the end o
 - **2026-12-14 (night): round 4 built** (see "Round 4"): department events on each attendee's row; Option bookings; the anonymous "View only" button and self sign-up removed (login page says who to ask); "Holiday" shown as "Off"; the Outlook import (cleaned file + an import screen in the People manager).
   - **Next:** SEP does the set-up steps (open question 1) and runs the import (open question 2).
 - **2026-12-15: "Off" → "Off work", drawn grey.** SEP's last correction before showing it to colleagues — next feedback comes from production use.
+- **2026-12-18: crew picker's "who's busy" info made readable.** SEP found the run-on "Away: … / On other aircraft: …" text too dense. It is now one line per person with tags in date order (see the Availability rule).
 
 ## Why
 
@@ -91,7 +92,7 @@ The mechanics' pain is the real driver. They aren't allowed shared access to the
   - `deptEvents`: title, days, optional times, optional `attendeeIds`.
   - `Booking.crew: { staffId, days: string[] | null }[]` — `null` = whole visit; else "YYYY-MM-DD" keys. Absent = none, no migration. Saving tidies it (`finaliseCrew`): days outside the visit drop, a full set becomes whole visit.
 - **Logic:** `src/lib/manpower.ts` (who's on what on a day, away-all-day vs part-day, labels, lane packing) and `src/lib/workdays.ts` (day keys, Mon–Fri, Danish holidays incl. Grundlovsdag/Juleaften/Nytårsaften shown lighter). Use them, don't re-derive.
-- **Availability rule:** away for the whole day = not available. Part-day absences (late start, dentist 10–12) and at-work notes leave the person available. Never a warning — the crew picker shows "Away: …" and "On other aircraft: …" as plain information.
+- **Availability rule:** away for the whole day = not available. Part-day absences (late start, dentist 10–12) and at-work notes leave the person available. Never a warning — under its chips the crew picker lists, one line per person who has something on, their other commitments during the visit as tags in date order (green = another aircraft, grey/heather = away, "whole visit" when it covers every day; initials in navy when that person is on this visit too). Plain information.
 - **Calendar tabs** (`?view=aircraft|people`; Week is the default; at the time view-only accounts only got Aircraft — since round 4 everyone signed in sees all three):
   - **Week** (`WeekBoard`): Mon–Fri columns; rows grouped Department · In hangar (one row per tail, crew initials per day) · Away & notes (one row per person with something on) · Free (aircraft techs on no aircraft and not away). Click a day in any row to add to it; a "+ Someone else" row for people not yet listed.
   - **Aircraft** (`CalendarGrid`): as before, plus crew initials on the green blocks (faded = some days only) and a Department row on top (toggle).
